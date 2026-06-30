@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKU NotChecked · Hasaki Warehouse Ops</title>
+<style>
+  :root{
+    --bg:#070d0b;
+    --bg-elevated:#0e1613;
+    --bg-elevated-2:#131f1a;
+    --bg-card:#101813;
+    --green:#005f41;
+    --green-light:#2fa374;
+    --green-glow:rgba(47,163,116,.35);
+    --amber:#d9a53d;
+    --amber-glow:rgba(217,165,61,.25);
+    --text:#eaf2ee;
+    --text-muted:#7e9690;
+    --text-dim:#52635d;
+    --border:rgba(255,255,255,.08);
+    --border-strong:rgba(255,255,255,.16);
+    --danger:#e2604f;
+    --font-display:Georgia,'Iowan Old Style','Palatino Linotype',serif;
+    --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+    --font-mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--green-glow);}
+  a{color:var(--green-light);}
+  button{font-family:inherit;cursor:pointer;}
+  input{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--green-light);outline-offset:2px;border-radius:4px;}
+
+  /* ---------- layout shells ---------- */
+  #view-login, #view-dashboard{display:none;}
+  #view-login.active, #view-dashboard.active{display:block;}
+
+  /* ================= LOGIN ================= */
+  .login-shell{
+    position:relative;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    padding:32px 20px;
+  }
+  .login-ambient{
+    position:absolute;
+    top:-10%;
+    left:50%;
+    width:900px;
+    height:900px;
+    transform:translateX(-50%);
+    background:radial-gradient(circle, var(--green-glow) 0%, rgba(47,163,116,0.06) 40%, transparent 70%);
+    filter:blur(10px);
+    pointer-events:none;
+  }
+  .login-wrap{
+    position:relative;
+    z-index:2;
+    display:flex;
+    gap:28px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .login-card{
+    width:380px;
+    background:linear-gradient(180deg, var(--bg-elevated), var(--bg-card));
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:38px 34px 30px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.6);
+  }
+  .login-card.shake{animation:shake .4s;}
+  @keyframes shake{
+    10%,90%{transform:translateX(-2px);}
+    20%,80%{transform:translateX(4px);}
+    30%,50%,70%{transform:translateX(-6px);}
+    40%,60%{transform:translateX(6px);}
+  }
+
+  .brand-row{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .radar-mark{
+    position:relative;
+    width:40px;height:40px;
+    flex:0 0 auto;
+  }
+  .radar-mark .ring{
+    position:absolute;inset:0;
+    border:1.5px solid var(--green-light);
+    border-radius:50%;
+    opacity:.55;
+  }
+  .radar-mark .ring.inner{inset:10px;opacity:.4;}
+  .radar-mark .dot{
+    position:absolute;top:50%;left:50%;
+    width:4px;height:4px;border-radius:50%;
+    background:var(--green-light);
+    transform:translate(-50%,-50%);
+    box-shadow:0 0 8px 2px var(--green-glow);
+  }
+  .radar-mark .sweep{
+    position:absolute;inset:0;border-radius:50%;
+    overflow:hidden;
+  }
+  .radar-mark .sweep::before{
+    content:"";position:absolute;inset:0;
+    background:conic-gradient(from 0deg, var(--green-glow), transparent 70deg);
+    animation:spin 5s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .radar-mark .sweep::before{animation:none;}
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .brand-name{
+    font-family:var(--font-display);
+    font-size:22px;
+    letter-spacing:.5px;
+    font-weight:600;
+    color:var(--text);
+    line-height:1.1;
+  }
+  .brand-sub{
+    font-size:10.5px;
+    letter-spacing:1.6px;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-top:2px;
+  }
+  .light-strip{
+    height:1px;
+    margin:18px 0 22px;
+    background:linear-gradient(90deg, var(--green-light), transparent 75%);
+    opacity:.6;
+  }
+
+  .field{margin-bottom:18px;}
+  .field label{
+    display:block;
+    font-size:11px;
+    letter-spacing:.6px;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-bottom:7px;
+  }
+  .field input{
+    width:100%;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid var(--border-strong);
+    color:var(--text);
+    font-size:15px;
+    padding:6px 2px 9px;
+    transition:border-color .15s;
+  }
+  .field input:focus{border-bottom-color:var(--green-light);outline:none;}
+  .field input::placeholder{color:var(--text-dim);}
+
+  .btn-primary{
+    width:100%;
+    background:var(--green);
+    color:#eafff4;
+    border:1px solid var(--green);
+    border-radius:9px;
+    padding:12px 16px;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:.3px;
+    margin-top:6px;
+    transition:transform .12s, box-shadow .12s, background .15s;
+  }
+  .btn-primary:hover{background:var(--green-light);box-shadow:0 8px 22px -6px var(--green-glow);transform:translateY(-1px);}
+  .btn-primary:active{transform:translateY(0);}
+
+  .login-error{
+    color:var(--danger);
+    font-size:12.5px;
+    margin:-6px 0 14px;
+    min-height:16px;
+  }
+
+  .login-footer{
+    margin-top:24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:11px;
+    color:var(--text-dim);
+  }
+  .status-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--green-light);
+    display:inline-block;margin-right:5px;
+    box-shadow:0 0 6px 1px var(--green-glow);
+    animation:pulse 2s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce){.status-dot{animation:none;}}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+  /* helper / autofill panel */
+  .helper-card{
+    width:230px;
+    border:1px dashed var(--amber-glow);
+    background:rgba(217,165,61,.04);
+    border-radius:14px;
+    padding:20px 18px;
+    margin-top:4px;
+  }
+  .helper-tag{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:1.2px;
+    color:var(--amber);
+    text-transform:uppercase;
+    margin-bottom:10px;
+    display:inline-block;
+    border:1px solid var(--amber-glow);
+    border-radius:5px;
+    padding:2px 7px;
+  }
+  .helper-text{
+    font-size:12px;
+    color:var(--text-muted);
+    line-height:1.5;
+    margin-bottom:14px;
+  }
+  .btn-helper{
+    width:100%;
+    background:transparent;
+    border:1px solid var(--amber);
+    color:var(--amber);
+    border-radius:8px;
+    padding:9px 12px;
+    font-size:12.5px;
+    font-weight:600;
+    transition:background .15s,color .15s;
+  }
+  .btn-helper:hover{background:var(--amber);color:#19140a;}
+  .helper-creds{
+    margin-top:12px;
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--text-dim);
+    line-height:1.6;
+  }
+  .helper-creds b{color:var(--text-muted);}
+
+  /* ================= DASHBOARD ================= */
+  .dash-shell{min-height:100vh;display:flex;flex-direction:column;}
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 28px;
+    border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, var(--bg-elevated), var(--bg));
+    gap:16px;flex-wrap:wrap;
+  }
+  .topbar-left{display:flex;align-items:center;gap:12px;}
+  .topbar-brand{font-family:var(--font-display);font-size:17px;}
+  .topbar-meta{font-size:11px;color:var(--text-dim);font-family:var(--font-mono);}
+  .topbar-right{display:flex;align-items:center;gap:10px;}
+  .icon-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--bg-elevated-2);
+    border:1px solid var(--border);
+    color:var(--text-muted);
+    border-radius:8px;
+    padding:8px 13px;
+    font-size:12.5px;
+    transition:border-color .15s,color .15s;
+  }
+  .icon-btn:hover{border-color:var(--border-strong);color:var(--text);}
+  .icon-btn.primary{border-color:var(--green-light);color:var(--green-light);}
+  .icon-btn.primary:hover{background:rgba(47,163,116,.1);}
+  .icon-btn svg{width:14px;height:14px;}
+  .icon-btn.spinning svg{animation:spin 1s linear infinite;}
+
+  .dash-body{padding:24px 28px 60px;flex:1;}
+
+  .controls-row{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:18px;
+  }
+  .tab-group{display:flex;gap:6px;background:var(--bg-elevated-2);padding:4px;border-radius:10px;border:1px solid var(--border);}
+  .tab-btn{
+    background:transparent;border:none;color:var(--text-muted);
+    padding:8px 16px;border-radius:7px;font-size:13px;font-weight:500;
+    transition:background .15s,color .15s;
+  }
+  .tab-btn.active{background:var(--green);color:#eafff4;}
+  .tab-btn:not(.active):hover{color:var(--text);}
+
+  .search-box{
+    position:relative;flex:1;max-width:320px;min-width:200px;
+  }
+  .search-box input{
+    width:100%;background:var(--bg-elevated-2);
+    border:1px solid var(--border);border-radius:9px;
+    color:var(--text);padding:9px 14px 9px 36px;font-size:13px;
+  }
+  .search-box input:focus{outline:none;border-color:var(--green-light);}
+  .search-box svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--text-dim);}
+
+  .stat-row{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+  .stat-card{
+    flex:1;min-width:160px;
+    background:var(--bg-card);border:1px solid var(--border);
+    border-radius:12px;padding:16px 18px;
+  }
+  .stat-num{font-family:var(--font-display);font-size:28px;color:var(--text);}
+  .stat-num.amber{color:var(--amber);}
+  .stat-label{font-size:11.5px;color:var(--text-muted);margin-top:4px;letter-spacing:.2px;}
+
+  .table-wrap{
+    border:1px solid var(--border);border-radius:14px;overflow:hidden;
+    background:var(--bg-card);
+  }
+  .table-scroll{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px;}
+  thead th{
+    text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--text-dim);padding:13px 18px;border-bottom:1px solid var(--border);
+    background:var(--bg-elevated);position:sticky;top:0;
+    cursor:pointer;user-select:none;white-space:nowrap;
+  }
+  thead th:hover{color:var(--text-muted);}
+  thead th .sort-arrow{font-size:9px;margin-left:4px;opacity:.7;}
+  tbody td{padding:13px 18px;border-bottom:1px solid var(--border);vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:rgba(255,255,255,.015);}
+  .sku-cell{font-family:var(--font-mono);color:var(--green-light);font-size:12.5px;white-space:nowrap;}
+  .name-cell{color:var(--text);max-width:420px;line-height:1.4;}
+  .loc-cell{display:flex;flex-wrap:wrap;gap:5px;max-width:360px;}
+  .loc-chip{
+    font-family:var(--font-mono);font-size:11px;color:var(--text-muted);
+    background:var(--bg-elevated-2);border:1px solid var(--border);
+    border-radius:5px;padding:2px 7px;white-space:nowrap;
+  }
+  .loc-count{
+    font-size:10.5px;color:var(--amber);font-family:var(--font-mono);
+    border:1px solid var(--amber-glow);border-radius:5px;padding:1px 6px;
+    margin-right:4px;white-space:nowrap;
+  }
+
+  .empty-state, .loading-state, .error-state{
+    padding:60px 30px;text-align:center;color:var(--text-muted);
+  }
+  .loading-state .spin-big{
+    width:34px;height:34px;border:2px solid var(--border);border-top-color:var(--green-light);
+    border-radius:50%;margin:0 auto 16px;animation:spin 1s linear infinite;
+  }
+  .error-state{color:var(--danger);}
+  .error-state .icon-btn{margin-top:14px;}
+
+  .manual-toggle{
+    text-align:center;margin-top:14px;font-size:12px;color:var(--text-dim);
+  }
+  .manual-toggle a{cursor:pointer;text-decoration:underline;}
+  .manual-panel{
+    display:none;margin-top:14px;border:1px solid var(--border);border-radius:12px;
+    padding:16px;background:var(--bg-elevated);
+  }
+  .manual-panel.open{display:block;}
+  .manual-panel label{display:block;font-size:11px;color:var(--text-muted);margin:10px 0 5px;}
+  .manual-panel textarea{
+    width:100%;height:70px;background:var(--bg);border:1px solid var(--border);
+    border-radius:7px;color:var(--text);font-family:var(--font-mono);font-size:11px;padding:8px;resize:vertical;
+  }
+
+  footer.app-footer{text-align:center;padding:24px;color:var(--text-dim);font-size:11px;}
+
+  @media (max-width:720px){
+    .login-wrap{flex-direction:column;align-items:center;}
+    .login-card,.helper-card{width:100%;max-width:360px;}
+    .dash-body{padding:18px 16px 50px;}
+    .topbar{padding:14px 16px;}
+    .controls-row{flex-direction:column;align-items:stretch;}
+    .search-box{max-width:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN VIEW ============ -->
+<div id="view-login" class="active">
+  <div class="login-shell">
+    <div class="login-ambient"></div>
+    <div class="login-wrap">
+      <div class="login-card" id="loginCard">
+        <div class="brand-row">
+          <div class="radar-mark">
+            <div class="ring"></div>
+            <div class="ring inner"></div>
+            <div class="sweep"></div>
+            <div class="dot"></div>
+          </div>
+          <div>
+            <div class="brand-name">SKU NotChecked</div>
+            <div class="brand-sub">Hasaki · Mastige WMS</div>
+          </div>
+        </div>
+        <div class="light-strip"></div>
+
+        <form id="loginForm" autocomplete="off">
+          <div class="field">
+            <label for="username">Tài khoản</label>
+            <input id="username" type="text" placeholder="admin" autocomplete="username">
+          </div>
+          <div class="field">
+            <label for="password">Mật khẩu</label>
+            <input id="password" type="password" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <div class="login-error" id="loginError"></div>
+          <button type="submit" class="btn-primary">Đăng nhập</button>
+        </form>
+
+        <div class="login-footer">
+          <span><span class="status-dot"></span>v1.0.0 · online</span>
+          <span>Hasaki Warehouse Ops</span>
+        </div>
+      </div>
+
+      <div class="helper-card">
+        <span class="helper-tag">Dev Helper</span>
+        <div class="helper-text">Bảng hỗ trợ kiểm thử nhanh — tự điền sẵn tài khoản mặc định để đăng nhập trong 1 click.</div>
+        <button class="btn-helper" id="autofillBtn" type="button">⚡ Autofill &amp; Đăng nhập</button>
+        <div class="helper-creds">
+          <b>user:</b> admin<br>
+          <b>pass:</b> hasaki2026
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD VIEW ============ -->
+<div id="view-dashboard">
+  <div class="dash-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="radar-mark" style="width:28px;height:28px;">
+          <div class="ring"></div>
+          <div class="ring inner"></div>
+          <div class="sweep"></div>
+          <div class="dot"></div>
+        </div>
+        <div>
+          <div class="topbar-brand">SKU NotChecked</div>
+          <div class="topbar-meta" id="lastUpdated">Chưa tải dữ liệu</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="exportBtn" type="button" title="Xuất toàn bộ 4 danh sách (MTG/GARMENT × Vải/Phụ liệu) ra 1 file Excel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+          Xuất Excel (toàn bộ)
+        </button>
+        <button class="icon-btn" id="exportPlanBtn" type="button" title="Tạo file import kế hoạch kiểm kê đúng template WMS_INVENTORY_KEY_TEMPLATE_CP_CHECKLIST_SKU">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Xuất kế hoạch kiểm kê
+        </button>
+        <button class="icon-btn primary" id="refreshBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>
+          Làm mới dữ liệu
+        </button>
+        <button class="icon-btn" id="logoutBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+
+    <div class="dash-body">
+
+      <div class="controls-row">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+          <div class="tab-group" id="warehouseTabs">
+            <button class="tab-btn active" data-warehouse="MTG">Mastige (MTG)</button>
+            <button class="tab-btn" data-warehouse="GARMENT">Garment</button>
+          </div>
+          <div class="tab-group" id="categoryTabs">
+            <button class="tab-btn active" data-category="Vai">Vải</button>
+            <button class="tab-btn" data-category="PhuLieu">Phụ liệu</button>
+          </div>
+          <div class="tab-group" id="statusTabs">
+            <button class="tab-btn status-tab active" data-status="chua_kiem">Chưa kiểm</button>
+            <button class="tab-btn status-tab" data-status="da_kiem_cu">Đã kiểm &gt;30 ngày</button>
+            <button class="tab-btn status-tab" data-status="da_kiem">Đã kiểm</button>
+          </div>
+        </div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" placeholder="Tìm theo SKU hoặc tên sản phẩm...">
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card" style="cursor:pointer;" id="statCardChua" onclick="setStatus('chua_kiem')">
+          <div class="stat-num" id="statChuaKiem">–</div>
+          <div class="stat-label">⬜ Chưa kiểm</div>
+        </div>
+        <div class="stat-card" style="cursor:pointer;" id="statCardCu" onclick="setStatus('da_kiem_cu')">
+          <div class="stat-num amber" id="statDaKiemCu">–</div>
+          <div class="stat-label">🕐 Đã kiểm &gt;30 ngày</div>
+        </div>
+        <div class="stat-card" style="cursor:pointer;" id="statCardOk" onclick="setStatus('da_kiem')">
+          <div class="stat-num" style="color:var(--green-light)" id="statDaKiem">–</div>
+          <div class="stat-label">✅ Đã kiểm</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div id="tableArea">
+          <div class="loading-state">
+            <div class="spin-big"></div>
+            Đang tải dữ liệu từ Google Sheet...
+          </div>
+        </div>
+      </div>
+
+      <div class="manual-toggle">
+        Không tải được dữ liệu tự động? <a id="manualToggleLink">Dán dữ liệu JSON thủ công</a>
+      </div>
+      <div class="manual-panel" id="manualPanel">
+        <label>COUNT_RESULT JSON</label>
+        <textarea id="manualCount" placeholder='{"data":[...]}'></textarea>
+        <label>MASTIGE_STOCK_LOCATION JSON</label>
+        <textarea id="manualMastige" placeholder='{"data":[...]}'></textarea>
+        <label>GARMENT_STOCK_LOCATION JSON</label>
+        <textarea id="manualGarment" placeholder='{"data":[...]}'></textarea>
+        <button class="icon-btn primary" id="manualApplyBtn" type="button" style="margin-top:12px;">Dùng dữ liệu này</button>
+      </div>
+
+      <footer class="app-footer">SKU NotChecked v1.0.0 — đối chiếu COUNT_RESULT với MASTIGE / GARMENT STOCK_LOCATION · InbinQuantity &gt; 0 · đã lên kế hoạch kiểm = SKU có xuất hiện trong COUNT_RESULT</footer>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- config ---------------- */
+  var URLS = {
+    COUNT: "https://script.google.com/macros/s/AKfycbwZpZpsWr5vrQZnAWYhTaTQal9KnkMTSOekYRY-ez5G9pN_7k96CSIcpSHnsGKRbbsY/exec",
+    MASTIGE: "https://script.google.com/macros/s/AKfycbzevr0x8BsvtKpnk3ILpgp1PsAaKObXYP-pt_kqo7w6kGz6yTneg7H_q_0-tbS-gDwQ/exec",
+    GARMENT: "https://script.google.com/macros/s/AKfycbyXeDsLLbiNFVoGxugty6cg1MgBlltmgMLTbZejFfLDViwDLm2pGuv17I9dZOABzA2L/exec"
+  };
+  var CAT_MAP = {
+    "Thời Trang (NVL)": "Vai",
+    "Thời Trang (Phụ Liệu)": "PhuLieu",
+    "Nhận hàng gia công": "Vai"
+  };
+  var CREDS = { username: "admin", password: "hasaki2026" };
+  var WAREHOUSE_CODE_OF = { MTG: 1631, GARMENT: 1721 };
+  var PLAN_EXECUTOR = "cuongdlc@hasaki.vn";
+  var SHEET2_WAREHOUSE_CODE = [["Warehouse Code","Warehouse Name","Type","City Name"],["1854","SHOP - 26 QUOC LO 1","SHOP","Long An"],["1853","SPA - 26 QUOC LO 1","SPA","Long An"],["2559","NG - 355 LE HOAN","NG","Thanh Hóa"],["2558","NG - 833 HA HUY GIAP","NG","Hồ Chí Minh"],["2557","NG - 149 NGUYEN DUY TRINH","NG","Hồ Chí Minh"],["2556","NG - 1297 HUNG VUONG","NG","Phú Thọ"],["2555","NG - 223 VUON LAI","NG","Hồ Chí Minh"],["2554","NG - 402 NGUYEN THI THAP","NG","Tiền Giang"],["1852","SHOP - 545 GIAI PHONG","SHOP","Đắk Lắk"],["1851","SPA - 545 GIAI PHONG","SPA","Đắk Lắk"],["1850","SHOP - 503 TINH LO 10","SHOP","Hồ Chí Minh"],["1849","SPA - 503 TINH LO 10","SPA","Hồ Chí Minh"],["1848","SHOP - 402 NGUYEN THI THAP","SHOP","Tiền Giang"],["1847","SPA - 402 NGUYEN THI THAP","SPA","Tiền Giang"],["1846","SHOP - 223 VUON LAI","SHOP","Hồ Chí Minh"],["1845","SPA - 223 VUON LAI","SPA","Hồ Chí Minh"],["1844","SHOP - 1297 HUNG VUONG","SHOP","Phú Thọ"],["1843","SPA - 1297 HUNG VUONG","SPA","Phú Thọ"],["1842","SHOP - 149 NGUYEN DUY TRINH","SHOP","Hồ Chí Minh"],["1841","SPA - 149 NGUYEN DUY TRINH","SPA","Hồ Chí Minh"],["2552","NG - 482 NGUYEN SINH SAC","NG","Đồng Tháp"],["2551","NG - 1912 QUOC LO 51","NG","Đồng Nai"],["2550","NG - 211 NGUYEN ANH THU","NG","Hồ Chí Minh"],["2549","NG - 342 PHAM VAN THUAN","NG","Đồng Nai"],["2553","NG - 14 LIEU BINH HUONG","NG","Hồ Chí Minh"],["1840","SHOP - 833 HA HUY GIAP","SHOP","Hồ Chí Minh"],["1839","THIET BI - 568 LUY BAN BICH","OTHER","Hồ Chí Minh"],["1838","SHOP - 355 LE HOAN","SHOP","Thanh Hóa"],["1837","SPA - 355 LE HOAN","SPA","Thanh Hóa"],["1836","SHOP - 14 LIEU BINH HUONG","SHOP","Hồ Chí Minh"],["1835","SPA - 14 LIEU BINH HUONG","SPA","Hồ Chí Minh"],["1834","SHOP - 342 PHAM VAN THUAN","SHOP","Đồng Nai"],["1833","SPA - 342 PHAM VAN THUAN","SPA","Đồng Nai"],["1832","SHOP - 211 NGUYEN ANH THU","SHOP","Hồ Chí Minh"],["1831","SPA - 211 NGUYEN ANH THU","SPA","Hồ Chí Minh"],["2548","NG - 130 AP CHANH - GARMENT","NG","Long An"],["2547","NG - 116 QUOC LO 14","NG","Bình Phước"],["2546","NG - 61 AN MY","NG","Bình Dương"],["2545","NG - 103 BO BAO TAN THANG","NG","Hồ Chí Minh"],["2544","NG - 152 QUOC LO 1","NG","Tiền Giang"],["2543","NG - 62 NGUYEN PHUOC LAN","NG","Đà Nẵng"],["2542","NG - 1125 QUANG TRUNG","NG","Quảng Ngãi"],["2541","NG - 392 LY THAI TO","NG","Đồng Nai"],["2540","NG - 699 QUOC LO 61","NG","Kiên Giang"],["2539","MT - SPA - 103 BO BAO TAN THANG","MT","Hồ Chí Minh"],["2538","MT - SPA - 161 TAN HUONG","MT","Hồ Chí Minh"],["1830","SHOP - 1912 QUOC LO 51","SHOP","Đồng Nai"],["1829","SPA - 1912 QUOC LO 51","SPA","Đồng Nai"],["1828","SHOP - 482 NGUYEN SINH SAC","SHOP","Đồng Tháp"],["1827","SPA - 482 NGUYEN SINH SAC","SPA","Đồng Tháp"],["2537","NG - GENERAL - 170 QUOC LO 1A - MTG","NG","Hồ Chí Minh"],["1825","SHOP - INTERNAL MARKET","SHOP","Hồ Chí Minh"],["1826","SHOP - 116 QUOC LO 14","SHOP","Bình Phước"],["1824","SHOP - 61 AN MY","SHOP","Bình Dương"],["1823","WH - 170 QUOC LO 1A KT1 - GLOBAL","WH","Hồ Chí Minh"],["1822","SHOP - 103 BO BAO TAN THANG","SHOP","Hồ Chí Minh"],["1821","SPA - 103 BO BAO TAN THANG","SPA","Hồ Chí Minh"],["1820","SHOP - 62 NGUYEN PHUOC LAN","SHOP","Đà Nẵng"],["1819","WH - 170 QUOC LO 1A KT2 - GLOBAL","WH","Hồ Chí Minh"],["2536","NG - 170 QUOC LO 1A - MTG","NG","Hồ Chí Minh"],["1818","SHOP - 699 QUOC LO 61","SHOP","Kiên Giang"],["1817","WH - 130 AP CHANH KT4","WH","Long An"],["1816","SHOP - 152 QUOC LO 1","SHOP","Tiền Giang"],["1815","WH - 130 AP CHANH KT5","WH","Long An"],["1814","SHOP - 392 LY THAI TO","SHOP","Đồng Nai"],["1813","WH - 130 AP CHANH KT6","WH","Long An"],["1812","SHOP - 1125 QUANG TRUNG","SHOP","Quảng Ngãi"],["1811","WH - 130 AP CHANH KT7","WH","Long An"],["2535","NG - 161 TAN HUONG","NG","Hồ Chí Minh"],["2534","NG - 392 HA HUY GIAP","NG","Hồ Chí Minh"],["2533","NG - 975 DOAN NGUYEN TUAN","NG","Hồ Chí Minh"],["2532","NG - 45 NGUYEN TAT THANH","NG","Đồng Tháp"],["2531","NG - 125 NGUYEN TRUNG TRUC","NG","Kiên Giang"],["2530","NG - 231 TRAN NGUYEN HAN","NG","Hải Phòng"],["2529","NG - 88 TRAN DANG NINH","NG","Lạng Sơn"],["2528","NG - 62 NGUYEN TAT THANH","NG","Đắk Nông"],["2527","NG - 815 HA HOANG HO","NG","An Giang"],["1810","SHOP - 161 TAN HUONG","SHOP","Hồ Chí Minh"],["1809","WH - 130 AP CHANH KT8","WH","Long An"],["1808","SHOP - 975 DOAN NGUYEN TUAN","SHOP","Hồ Chí Minh"],["1807","SPA - 161 TAN HUONG","SPA","Hồ Chí Minh"],["1806","SHOP - 392 HA HUY GIAP","SHOP","Hồ Chí Minh"],["1805","WH - 384 NGUYEN TAT THANH","WH","Bình Phước"],["1804","SHOP - 1244 SOUTH  MAGNOLIA AVE.","SHOP","Hồ Chí Minh"],["1803","SPA - 1244 SOUTH  MAGNOLIA AVE.","SPA","Hồ Chí Minh"],["1802","SHOP - 45 NGUYEN TAT THANH","SHOP","Đồng Tháp"],["1801","SPA - 45 NGUYEN TAT THANH","SPA","Đồng Tháp"],["1800","SHOP - 125 NGUYEN TRUNG TRUC","SHOP","Kiên Giang"],["1799","SPA - 125 NGUYEN TRUNG TRUC","SPA","Kiên Giang"],["1798","SHOP - 62 NGUYEN TAT THANH","SHOP","Đắk Nông"],["1797","SPA - 62 NGUYEN TAT THANH","SPA","Đắk Nông"],["1796","SHOP - 88 TRAN DANG NINH","SHOP","Lạng Sơn"],["1795","SPA - 88 TRAN DANG NINH","SPA","Lạng Sơn"],["2526","NG - MATERIAL - 130 AP CHANH - MTG","NG","Long An"],["1794","SHOP - 7955 S ATLANTIC AVE","SHOP","Hồ Chí Minh"],["1793","SPA - 7955 S ATLANTIC AVE","SPA","Hồ Chí Minh"],["2525","NG - D6 NGUYEN THI TU","NG","Hồ Chí Minh"],["2524","NG - 168 AP CHANH","NG","Long An"],["2523","NG - 174 NGUYEN DU","NG","Nghệ An"],["2522","NG - 384 PHAN BOI CHAU","NG","Đắk Lắk"],["2521","NG - 676 DIEN BIEN","NG","Lào Cai"],["2520","NG - 461 NGUYEN BINH","NG","Hồ Chí Minh"],["2519","NG - 12 NGUYEN HUU CANH","NG","An Giang"],["1792","SHOP - 815 HA HOANG HO","SHOP","An Giang"],["1791","SPA - 815 HA HOANG HO","SPA","An Giang"],["1790","SHOP - 231 TRAN NGUYEN HAN","SHOP","Hải Phòng"],["1789","SPA - 231 TRAN NGUYEN HAN","SPA","Hải Phòng"],["1788","SHOP - 12 NGUYEN HUU CANH","SHOP","An Giang"],["1787","SPA - 12 NGUYEN HUU CANH","SPA","An Giang"],["1786","SHOP - 461 NGUYEN BINH","SHOP","Hồ Chí Minh"],["1785","SAMPLE - 130 AP CHANH - MTG","OTHER","Long An"],["1784","SHOP - 676 DIEN BIEN","SHOP","Lào Cai"],["1783","WH - 170 QUOC LO 1A - GLOBAL","WH","Hồ Chí Minh"],["1782","SHOP - 384 PHAN BOI CHAU","SHOP","Đắk Lắk"],["1781","SPA - 384 PHAN BOI CHAU","SPA","Đắk Lắk"],["1780","SHOP - 174 NGUYEN DU","SHOP","Nghệ An"],["1779","WH - 694 AU CO - GLOBAL","WH","Hồ Chí Minh"],["1778","SHOP - 168 AP CHANH","SHOP","Long An"],["1777","SPA - 168 AP CHANH","SPA","Long An"],["1776","SHOP - D6 NGUYEN THI TU","SHOP","Hồ Chí Minh"],["1775","SPA - D6 NGUYEN THI TU","SPA","Hồ Chí Minh"],["2518","NG - DUONG DB4","NG","Bình Dương"],["2517","NG - 2B BINH CHIEU","NG","Hồ Chí Minh"],["2516","NG - 182 THU KHOA HUAN","NG","An Giang"],["2515","NG - 78 HAI BA TRUNG","NG","Gia Lai"],["2514","NG - 320 TAO LUC 5","NG","Bình Dương"],["2513","NG - 2A DT 743B","NG","Bình Dương"],["2512","NG - 57 THONG NHAT","NG","Bình Dương"],["2511","NG - 16 HUNG VUONG","NG","Quảng Nam"],["1774","SHOP - 16 HUNG VUONG","SHOP","Quảng Nam"],["1773","SPA - 16 HUNG VUONG","SPA","Quảng Nam"],["1772","SHOP - 57 THONG NHAT","SHOP","Bình Dương"],["1771","WH - 568 LUY BAN BICH - GLOBAL","WH","Bình Dương"],["1770","SHOP - 2A DT 743B","SHOP","Bình Dương"],["1769","SPA - 2A DT 743B","SPA","Bình Dương"],["1768","SHOP - 320 TAO LUC 5","SHOP","Bình Dương"],["1767","SPA - 320 TAO LUC 5","SPA","Bình Dương"],["1766","SHOP - 78 HAI BA TRUNG","SHOP","Gia Lai"],["1765","SPA - 78 HAI BA TRUNG","SPA","Gia Lai"],["1764","SHOP - 182 THU KHOA HUAN","SHOP","An Giang"],["1763","SPA - 182 THU KHOA HUAN","SPA","An Giang"],["1762","SHOP - 2B BINH CHIEU","SHOP","Hồ Chí Minh"],["1761","SPA - 2B BINH CHIEU","SPA","Hồ Chí Minh"],["2510","NG - 295 GIAI PHONG","NG","Đắk Lắk"],["2509","NG - 15 HUNG VUONG","NG","Cần Thơ"],["1760","SHOP - DUONG DB4","SHOP","Bình Dương"],["1759","SPA - DUONG DB4","SPA","Bình Dương"],["1758","SHOP - 15 HUNG VUONG","SHOP","Cần Thơ"],["1757","CDG - 555 3 THANG 2","OTHER","Cần Thơ"],["1756","SHOP - 295 GIAI PHONG","SHOP","Đắk Lắk"],["1755","SPA - 295 GIAI PHONG","SPA","Đắk Lắk"],["2508","NG - 17 VAN DON","NG","Khánh Hòa"],["2507","NG - 50 DOI CAN","NG","Hà Nội"],["2506","NG - 342 LE VAN SY","NG","Hồ Chí Minh"],["2505","NG - 181 KHANH HOI","NG","Hồ Chí Minh"],["1754","SHOP - 50 DOI CAN","SHOP","Hà Nội"],["1753","SPA - 50 DOI CAN","SPA","Hà Nội"],["1752","SHOP - 17 VAN DON","SHOP","Khánh Hòa"],["1751","WH - LLC - 170 QUOC LO 1A","WH","Hồ Chí Minh"],["1750","SHOP - 342 LE VAN SY","SHOP","Hồ Chí Minh"],["1749","SPA - 342 LE VAN SY","SPA","Hồ Chí Minh"],["3450","ADJ - DUONG N5 - D9","ADJ","Bình Dương"],["2504","NG - DUONG N5 - D9","NG","Bình Dương"],["3449","ADJ - 114 NGO GIA TU","ADJ","Ninh Thuận"],["2503","NG - 114 NGO GIA TU","NG","Ninh Thuận"],["3448","ADJ - 461 TRUONG DINH","ADJ","Hà Nội"],["2502","NG - 461 TRUONG DINH","NG","Hà Nội"],["3447","ADJ - DT 824","ADJ","Long An"],["2501","NG - DT 824","NG","Long An"],["3446","ADJ - 34 PHAN VAN HON","ADJ","Hồ Chí Minh"],["2500","NG - 34 PHAN VAN HON","NG","Hồ Chí Minh"],["3445","ADJ - 582 HUNG VUONG","ADJ","Đồng Nai"],["2499","NG - 582 HUNG VUONG","NG","Đồng Nai"],["3444","ADJ - 180 TON DUC THANG","ADJ","Bình Thuận"],["2498","NG - 180 TON DUC THANG","NG","Bình Thuận"],["1748","SHOP - 461 TRUONG DINH","SHOP","Hà Nội"],["1747","USA - HAWAII","SHOP","Hồ Chí Minh"],["1746","SHOP - 181 KHANH HOI","SHOP","Hồ Chí Minh"],["1745","LEGAL - 555 3 THANG 2","OTHER","Hồ Chí Minh"],["1744","SHOP - 114 NGO GIA TU","SHOP","Ninh Thuận"],["1743","WH - 130 AP CHANH KT1","WH","Long An"],["1742","SHOP - DT 824","SHOP","Long An"],["1741","WH - 130 AP CHANH KT2","WH","Long An"],["2497","NG - ODM - 568 LUY BAN BICH","NG","Hồ Chí Minh"],["1740","PER - 252951 - HUYNH LE TIEM","PER","Hồ Chí Minh"],["1739","PER - 253429 - THAI NGOC LANH","PER","Hồ Chí Minh"],["1738","SHOP - DUONG N5 - D9","SHOP","Bình Dương"],["1737","MKT - FLOOR 7 - 568 LUY BAN BICH","OTHER","Hồ Chí Minh"],["2496","NG - ODM - 568 LUY BAN BICH - MTG","NG","Hồ Chí Minh"],["1736","SHOP - 34 PHAN VAN HON","SHOP","Hồ Chí Minh"],["1735","HR - 568 LUY BAN BICH","OTHER","Hồ Chí Minh"],["2495","NG - SPA - 185 NGUYEN TRAI","NG","Hồ Chí Minh"],["1732","SHOP - 180 TON DUC THANG","SHOP","Bình Thuận"],["1731","FASHION - 568 LUY BAN BICH","OTHER","Hồ Chí Minh"],["2494","MT - SPA - 185 NGUYEN TRAI","MT","Hồ Chí Minh"],["1730","SHOP - 582 HUNG VUONG","SHOP","Đồng Nai"],["1729","WH - 130 AP CHANH KT3","WH","Long An"],["1728","OFFICE - 36 THAO DIEN","OFFICE","Hồ Chí Minh"],["1727","SPA - 36 THAO DIEN","SPA","Hồ Chí Minh"],["2493","NG - 274 AU CO","NG","Hồ Chí Minh"],["2492","NG - 432 QUOC LO 91","NG","An Giang"],["2491","NG - 248 DONG KHOI","NG","Bến Tre"],["2490","NG - 1130 DT 747B","NG","Bình Dương"],["2489","NG - 1 QUOC LO 53","NG","Vĩnh Long"],["2488","NG - 649 30 THANG 4","NG","Tây Ninh"],["2487","NG - 305 NGUYEN NGHIEM","NG","Quảng Ngãi"],["2486","NG - 14 NGUYEN DU","NG","Bình Dương"],["2485","NG - 344 VO VAN NGAN","NG","Hồ Chí Minh"],["1726","SHOP - 344 VO VAN NGAN","SHOP","Hồ Chí Minh"],["1725","SPA - 344 VO VAN NGAN","SPA","Hồ Chí Minh"],["1723","WH - FINISHED GOODS - GARMENT","WH","Long An"],["1722","WH - SEMI PRODUCT - GARMENT","WH","Long An"],["1721","WH - MATERIAL - GARMENT","WH","Long An"],["1720","SHOP - 14 NGUYEN DU","SHOP","Bình Dương"],["1719","OFFICE - 170 QUOC LO 1A","OFFICE","Hồ Chí Minh"],["1718","SHOP - 305 NGUYEN NGHIEM","SHOP","Quảng Ngãi"],["1717","ODM - 568 LUY BAN BICH - MTG","OTHER","Hồ Chí Minh"],["1716","SHOP - 649 30 THANG 4","SHOP","Tây Ninh"],["1715","SPA - 649 30 THANG 4","SPA","Tây Ninh"],["1714","SHOP - 1 QUOC LO 53","SHOP","Vĩnh Long"],["1713","BAO TRI - FLOOR B1 - 568 LUY BAN BICH","OTHER","Hồ Chí Minh"],["1712","SHOP - 1130 DT 747B","SHOP","Bình Dương"],["1711","NG - BAO TRI - FLOOR B1 - 568 LUY BAN BICH","NG","Hồ Chí Minh"],["2484","NG - 191 PHAM VAN DONG","NG","Quảng Ngãi"],["3443","ADJ - 191 PHAM VAN DONG","ADJ","Quảng Ngãi"],["2483","NG - 183 TRAN QUY CAP","NG","Khánh Hòa"],["3442","ADJ - 183 TRAN QUY CAP","ADJ","Khánh Hòa"],["2482","NG - 185 NGUYEN TRAI","NG","Hồ Chí Minh"],["3441","ADJ - 185 NGUYEN TRAI","ADJ","Hồ Chí Minh"],["2481","NG - 554 LE HONG PHONG","NG","Bình Dương"],["3440","ADJ - 554 LE HONG PHONG","ADJ","Bình Dương"],["2480","NG - 125 TRAN PHU","NG","Bình Định"],["3439","ADJ - 125 TRAN PHU","ADJ","Bình Định"],["2479","NG - 174 PHAN DINH PHUNG","NG","Lâm Đồng"],["3438","ADJ - 174 PHAN DINH PHUNG","ADJ","Lâm Đồng"],["1710","SHOP - 248 DONG KHOI","SHOP","Bến Tre"],["1709","TECH - FLOOR 8 - 568 LUY BAN BICH","OTHER","Hồ Chí Minh"],["1702","BAO TRI - FLOOR 4 - 568 LUY BAN BICH","OTHER","Hồ Chí Minh"],["1708","SHOP - 432 QUOC LO 91","SHOP","An Giang"],["1707","SPA - 432 QUOC LO 91","SPA","An Giang"],["1706","SHOP - 191 PHAM VAN DONG","SHOP","Quảng Ngãi"],["1705","SPA - 191 PHAM VAN DONG","SPA","Hồ Chí Minh"],["1704","SHOP - 183 TRAN QUY CAP","SHOP","Khánh Hòa"],["1703","WH - 568 LUY BAN BICH KT1","WH","Hồ Chí Minh"],["1679","GARMENT - 130 AP CHANH - MTG","OTHER","Long An"],["2478","NG - 188 HUNG VUONG","NG","Đồng Nai"],["2477","NG - 2705 QUANG TRUNG","NG","Bình Định"],["2476","NG - 205 QUOC LO 50","NG","Long An"],["2475","NG - 568 LUY BAN BICH","NG","Hồ Chí Minh"],["2474","NG - 545 TRAN NHAN TONG","NG","Đà Nẵng"],["2473","NG - 22 CAO SON PHAO","NG","Quảng Nam"],["1701","PER - 251529 - NGUYEN KHAC BINH","PER","Hồ Chí Minh"],["1700","PER - 242602 - NGUYEN MINH HAO","PER","Hồ Chí Minh"],["1699","PER - 252141 - NGUYEN DUC TOAN","PER","Hồ Chí Minh"],["1698","PER - 252140 - NGUYEN TAN KHA","PER","Hồ Chí Minh"],["1697","PER - 252454 - TRAN VAN NHANH","PER","Hồ Chí Minh"],["1696","SHOP - 274 AU CO","SHOP","Hồ Chí Minh"],["1695","GENERAL - ME - 170 QUOC LO 1A","OTHER","Hồ Chí Minh"],["1694","SHOP - 185 NGUYEN TRAI","SHOP","Hồ Chí Minh"],["1693","SPA - 185 NGUYEN TRAI","SPA","Hồ Chí Minh"],["1692","SHOP - 554 LE HONG PHONG","SHOP","Bình Dương"],["1691","WH - 568 LUY BAN BICH KT2","WH","Hồ Chí Minh"],["2472","NG - FASHION - 568 LUY BAN BICH - MTG","NG","Hồ Chí Minh"],["1690","SHOP - 174 PHAN DINH PHUNG","SHOP","Lâm Đồng"],["1689","WH - 568 LUY BAN BICH KT3","WH","Hồ Chí Minh"],["1688","SHOP - 188 HUNG VUONG","SHOP","Đồng Nai"],["1687","SPA - 188 HUNG VUONG","SPA","Đồng Nai"],["1686","SHOP - 125 TRAN PHU","SHOP","Bình Định"],["1685","SPA - 125 TRAN PHU","SPA","Bình Định"],["3437","ADJ - 269 PHAM VAN DONG","ADJ","Tây Ninh"],["2471","NG - 269 PHAM VAN DONG","NG","Tây Ninh"],["3436","ADJ - 44 NGUYEN HUY TUONG","ADJ","Đà Nẵng"],["2470","NG - 44 NGUYEN HUY TUONG","NG","Đà Nẵng"],["3435","ADJ - DUONG D6-5A","ADJ","Bình Dương"],["2469","NG - DUONG D6-5A","NG","Bình Dương"],["3434","ADJ - 244 DONG DA","ADJ","Đà Nẵng"],["2468","NG - 244 DONG DA","NG","Đà Nẵng"],["1684","SHOP - 568 LUY BAN BICH","SHOP","Hồ Chí Minh"],["1683","OFFICE - 568 LUY BAN BICH","OFFICE","Hồ Chí Minh"],["1682","SHOP - 2705 QUANG TRUNG","SHOP","Bình Định"],["1681","SPA - 2705 QUANG TRUNG","SPA","Bình Định"],["1680","WH - LLC - Amazon","WH","Hồ Chí Minh"],["1678","SHOP - DUONG D6-5A","SHOP","Bình Dương"],["1677","FASHION - 568 LUY BAN BICH - MTG","OTHER","Hồ Chí Minh"],["1676","SHOP - 44 NGUYEN HUY TUONG","SHOP","Đà Nẵng"],["1675","SHOP - 130 AP CHANH - GARMENT","SHOP","Long An"],["3433","ADJ - 349 LE LOI","ADJ","An Giang"],["2467","NG - 349 LE LOI","NG","An Giang"],["1674","SHOP - 545 TRAN NHAN TONG","SHOP","Đà Nẵng"],["1673","SPA - 545 TRAN NHAN TONG","SPA","Đà Nẵng"],["1672","SHOP - 269 PHAM VAN DONG","SHOP","Tây Ninh"],["1671","SPA - 269 PHAM VAN DONG","SPA","Tây Ninh"],["1670","SHOP - 205 QUOC LO 50","SHOP","Long An"],["1669","SHOP - 568 LUY BAN BICH - LLC","SHOP","Hồ Chí Minh"],["1668","SHOP - 22 CAO SON PHAO","SHOP","Quảng Nam"],["1667","SPA - 22 CAO SON PHAO","SPA","Quảng Nam"],["1666","SHOP - 244 DONG DA","SHOP","Đà Nẵng"],["1665","SPA - 244 DONG DA","SPA","Đà Nẵng"],["1664","SHOP - 349 LE LOI","SHOP","An Giang"],["1663","SPA - 349 LE LOI","SPA","An Giang"],["2466","NG - OFFICE - 130 AP CHANH","NG","Long An"],["2465","NG - OFFICE - 130 AP CHANH - MTG","NG","Long An"],["2464","NG - FASHION - 311 TAY THANH - MTG","NG","Hồ Chí Minh"],["2463","NG - 76 PHAN VAN HON","NG","Hồ Chí Minh"],["3432","ADJ - 76 PHAN VAN HON","ADJ","Hồ Chí Minh"],["2462","NG - 475 QUOC LO 91","NG","Cần Thơ"],["3431","ADJ - 475 QUOC LO 91","ADJ","Cần Thơ"],["2461","NG - 635 QUOC LO 14","NG","Bình Phước"],["3430","ADJ - 635 QUOC LO 14","ADJ","Bình Phước"],["1662","SHOP - 635 QUOC LO 14","SHOP","Bình Phước"],["1661","SPA - 635 QUOC LO 14","SPA","Bình Phước"],["2460","NG - SPA - 321 CAU GIAY","NG","Hà Nội"],["2459","MT - SPA - 321 CAU GIAY","MT","Hà Nội"],["1660","SHOP - 475 QUOC LO 91","SHOP","Cần Thơ"],["1659","SPA - 475 QUOC LO 91","SPA","Cần Thơ"],["1658","SHOP - 76 PHAN VAN HON","SHOP","Hồ Chí Minh"],["1657","SPA - 76 PHAN VAN HON","SPA","Hồ Chí Minh"],["2458","NG - 1009 TRAN HUNG DAO","NG","Ninh Bình"],["3429","ADJ - 1009 TRAN HUNG DAO","ADJ","Ninh Bình"],["2457","NG - 321 CAU GIAY","NG","Hà Nội"],["3428","ADJ - 321 CAU GIAY","ADJ","Hà Nội"],["2456","NG - 129 PHAM NGU LAO","NG","Hải Dương"],["3427","ADJ - 129 PHAM NGU LAO","ADJ","Hải Dương"],["2455","NG - 2184 QUOC LO 20","NG","Đồng Nai"],["3426","ADJ - 2184 QUOC LO 20","ADJ","Đồng Nai"],["2454","NG - 33 LE XOAY","NG","Vĩnh Phúc"],["3425","ADJ - 33 LE XOAY","ADJ","Vĩnh Phúc"],["2453","MT - SPA - 189 HAI BA TRUNG","MT","Hồ Chí Minh"],["2452","NG - SPA - 189 HAI BA TRUNG","NG","Hồ Chí Minh"],["1656","SHOP - 129 PHAM NGU LAO","SHOP","Hải Dương"],["1655","WH - 321 CAU GIAY KT4","WH","Hà Nội"],["1654","SHOP - 2184 QUOC LO 20","SHOP","Đồng Nai"],["1653","WH - 321 CAU GIAY KT3","WH","Hà Nội"],["1652","SHOP - 33 LE XOAY","SHOP","Vĩnh Phúc"],["1651","WH - 321 CAU GIAY KT2","WH","Hà Nội"],["2451","NG - 88 TRAN PHU","NG","Bắc Ninh"],["3424","ADJ - 88 TRAN PHU","ADJ","Bắc Ninh"],["2450","NG - 189 HAI BA TRUNG","NG","Hồ Chí Minh"],["3423","ADJ - 189 HAI BA TRUNG","ADJ","Hồ Chí Minh"],["2449","NG - 121 BA TRIEU","NG","Thừa Thiên Huế"],["3422","ADJ - 121 BA TRIEU","ADJ","Thừa Thiên Huế"],["2448","NG - 79 XUAN LA","NG","Hà Nội"],["3421","ADJ - 79 XUAN LA","ADJ","Hà Nội"],["1650","SHOP - 1009 TRAN HUNG DAO","SHOP","Ninh Bình"],["1649","WH - 321 CAU GIAY KT1","WH","Hà Nội"],["1648","SHOP - 321 CAU GIAY","SHOP","Hà Nội"],["1647","SPA - 321 CAU GIAY","SPA","Hà Nội"],["2447","NG - GENERAL - 170 QUOC LO 1A","NG","Hồ Chí Minh"],["1646","SHOP - 79 XUAN LA","SHOP","Hà Nội"],["1645","WH - 321 CAU GIAY","WH","Hà Nội"],["1644","SHOP - 121 BA TRIEU","SHOP","Thừa Thiên Huế"],["1643","SPA - 121 BA TRIEU","SPA","Thừa Thiên Huế"],["1642","SHOP - 189 HAI BA TRUNG","SHOP","Hồ Chí Minh"],["1641","SPA - 189 HAI BA TRUNG","SPA","Hồ Chí Minh"],["1640","SHOP - 88 TRAN PHU","SHOP","Bắc Ninh"],["1639","SPA - 88 TRAN PHU","SPA","Bắc Ninh"],["3420","ADJ - 251 THOI HOA","ADJ","Hồ Chí Minh"],["2446","NG - 251 THOI HOA","NG","Hồ Chí Minh"],["3419","ADJ - E4 DUONG N9","ADJ","Bình Dương"],["2445","NG - E4 DUONG N9","NG","Bình Dương"],["3418","ADJ - 22 HUYNH MINH THANH","ADJ","Bà Rịa Vũng Tàu"],["2444","NG - 22 HUYNH MINH THANH","NG","Bà Rịa Vũng Tàu"],["3417","ADJ - 933 TRAN HUNG DAO","ADJ","Ninh Bình"],["2443","NG - 933 TRAN HUNG DAO","NG","Ninh Bình"],["3416","ADJ - 142 HAI BA TRUNG","ADJ","Thái Bình"],["2442","NG - 142 HAI BA TRUNG","NG","Thái Bình"],["3415","ADJ - 104 QUANG TRUNG","ADJ","Tuyên Quang"],["2441","NG - 104 QUANG TRUNG","NG","Tuyên Quang"],["1638","SHOP - 104 QUANG TRUNG","SHOP","Tuyên Quang"],["1637","SPA - 104 QUANG TRUNG","SPA","Tuyên Quang"],["1636","SHOP - 142 HAI BA TRUNG","SHOP","Thái Bình"],["1635","SPA - 142 HAI BA TRUNG","SPA","Thái Bình"],["1633","WH - FINISHED GOODS - MTG","WH","Long An"],["1632","WH - SEMI PRODUCT - MTG","WH","Long An"],["1631","WH - MATERIAL - MTG","WH","Long An"],["1630","SHOP - 933 TRAN HUNG DAO","SHOP","Ninh Bình"],["1629","SPA - 933 TRAN HUNG DAO","SPA","Ninh Bình"],["1628","SHOP - 22 HUYNH MINH THANH","SHOP","Bà Rịa Vũng Tàu"],["1627","SPA - 22 HUYNH MINH THANH","SPA","Bà Rịa Vũng Tàu"],["2440","NG - 25 NGUYEN VAN TIEN","NG","Đồng Nai"],["3414","ADJ - 25 NGUYEN VAN TIEN","ADJ","Đồng Nai"],["2438","NG - 303 HUNG VUONG","NG","Bà Rịa Vũng Tàu"],["3412","ADJ - 303 HUNG VUONG","ADJ","Bà Rịa Vũng Tàu"],["2437","NG - 5 TRAN HUNG DAO","NG","Quảng Ninh"],["3411","ADJ - 5 TRAN HUNG DAO","ADJ","Quảng Ninh"],["2436","NG - 447 QUANG TRUNG","NG","Quảng Ngãi"],["3410","ADJ - 447 QUANG TRUNG","ADJ","Quảng Ngãi"],["1626","SHOP - 303 HUNG VUONG","SHOP","Bà Rịa Vũng Tàu"],["1625","SPA - 303 HUNG VUONG","SPA","Bà Rịa Vũng Tàu"],["1624","SHOP - E4 DUONG N9","SHOP","Bình Dương"],["1623","SPA - E4 DUONG N9","SPA","Bình Dương"],["1622","SHOP - 251 THOI HOA","SHOP","Hồ Chí Minh"],["1621","SPA - 251 THOI HOA","SPA","Hồ Chí Minh"],["1619","SHOP - 48 LE VAN SY - MTG","SHOP","Hồ Chí Minh"],["1618","SHOP - 447 QUANG TRUNG","SHOP","Quảng Ngãi"],["1617","SPA - 447 QUANG TRUNG","SPA","Quảng Ngãi"],["1616","SHOP - 5 TRAN HUNG DAO","SHOP","Quảng Ninh"],["1615","SPA - 5 TRAN HUNG DAO","SPA","Quảng Ninh"],["1614","SHOP - 25 NGUYEN VAN TIEN","SHOP","Đồng Nai"],["1613","SPA - 25 NGUYEN VAN TIEN","SPA","Đồng Nai"],["1611","OFFICE - 130 AP CHANH - MTG","OFFICE","Long An"],["1610","China - Shenzhen - MTG","OTHER","Hồ Chí Minh"],["1609","ODM - 588 LUY BAN BICH - MTG","OTHER","Hồ Chí Minh"],["1608","WH - 170 QUOC LO 1A - MTG","WH","Hồ Chí Minh"],["1607","SHOP - 170 QUOC LO 1A - MTG","SHOP","Hồ Chí Minh"],["1606","China, Ningbo Port - MTG","OTHER","Hồ Chí Minh"],["1605","ODM - 555 3 THANG 2 - MTG","OTHER","Hồ Chí Minh"],["1604","VietNam - HCM - Cat Lai Port - MTG","OTHER","Hồ Chí Minh"],["1603","China - Shenzhen - Yantian Port - MTG","OTHER","Hồ Chí Minh"],["1602","18/6B BA ĐIEM 12 - MTG","OTHER","Hồ Chí Minh"],["1601","CDG - 48 LE VAN SY","OTHER","Hồ Chí Minh"],["3409","ADJ - 1967 DT 768","ADJ","Đồng Nai"],["2435","NG - 1967 DT 768","NG","Đồng Nai"],["3408","ADJ - 24 NGUYEN VAN THOAI","ADJ","Đà Nẵng"],["2434","NG - 24 NGUYEN VAN THOAI","NG","Đà Nẵng"],["3407","ADJ - 67 THU Y","ADJ","Hà Nội"],["2433","NG - 67 THU Y","NG","Hà Nội"],["3406","ADJ - 49 DOC LAP","ADJ","Bình Dương"],["2432","NG - 49 DOC LAP","NG","Bình Dương"],["3405","ADJ - 276 QUANG TRUNG","ADJ","Hà Nội"],["2431","NG - 276 QUANG TRUNG","NG","Hà Nội"],["3404","ADJ - 241 NGUYEN TAT THANH","ADJ","Cà Mau"],["2430","NG - 241 NGUYEN TAT THANH","NG","Cà Mau"],["2089","WH - MATERIAL - 130 AP CHANH","WH","Long An"],["1600","SHOP - 49 DOC LAP","SHOP","Bình Dương"],["1599","SPA - 49 DOC LAP","SPA","Bình Dương"],["1598","SHOP - 67 THU Y","SHOP","Hà Nội"],["1597","FASHION - 311 TAY THANH - MTG","OTHER","Hồ Chí Minh"],["1596","SHOP - 1967 DT 768","SHOP","Đồng Nai"],["1595","SPA - 1967 DT 768","SPA","Đồng Nai"],["1594","SHOP - 276 QUANG TRUNG","SHOP","Hà Nội"],["1593","SPA - 276 QUANG TRUNG","SPA","Hà Nội"],["1592","SHOP - 241 NGUYEN TAT THANH","SHOP","Cà Mau"],["1591","SPA - 241 NGUYEN TAT THANH","SPA","Cà Mau"],["3403","ADJ - 459 NGUYEN DANG","ADJ","Trà Vinh"],["2429","NG - 459 NGUYEN DANG","NG","Trà Vinh"],["3402","ADJ - 108 PHUNG HUNG","ADJ","Đồng Nai"],["2428","NG - 108 PHUNG HUNG","NG","Đồng Nai"],["3401","ADJ - 137 DIEN BIEN","ADJ","Hưng Yên"],["2427","NG - 137 DIEN BIEN","NG","Hưng Yên"],["3400","ADJ - 553 DT 767","ADJ","Đồng Nai"],["2426","NG - 553 DT 767","NG","Đồng Nai"],["3399","ADJ - 71 TRAN HUNG DAO","ADJ","Bình Thuận"],["2425","NG - 71 TRAN HUNG DAO","NG","Bình Thuận"],["1590","SHOP - 459 NGUYEN DANG","SHOP","Trà Vinh"],["1589","SPA - 459 NGUYEN DANG","SPA","Trà Vinh"],["1588","SHOP - 108 PHUNG HUNG","SHOP","Đồng Nai"],["1587","SPA - 108 PHUNG HUNG","SPA","Đồng Nai"],["1586","SHOP - 137 DIEN BIEN","SHOP","Hưng Yên"],["1585","SPA - 137 DIEN BIEN","SPA","Hưng Yên"],["1584","PER - 243208 - NGUYEN VAN TIEN DUNG","PER","Hồ Chí Minh"],["1583","PER - 243207 - TO VIET CAT DUY","PER","Hồ Chí Minh"],["1582","SHOP - 553 DT 767","SHOP","Đồng Nai"],["1581","SPA - 553 DT 767","SPA","Đồng Nai"],["2424","NG - 26 BUI VAN HOA","NG","Đồng Nai"],["3398","ADJ - 26 BUI VAN HOA","ADJ","Đồng Nai"],["2423","NG - 140 LE LOI","NG","Bắc Giang"],["3397","ADJ - 140 LE LOI","ADJ","Bắc Giang"],["2422","NG - 136 TRUNG HOA","NG","Hà Nội"],["3396","ADJ - 136 TRUNG HOA","ADJ","Hà Nội"],["1580","SHOP - 26 BUI VAN HOA","SHOP","Đồng Nai"],["1579","WH - SEMI-PRODUCT - 130 AP CHANH","WH","Long An"],["1578","SHOP - 24 NGUYEN VAN THOAI","SHOP","Đà Nẵng"],["1577","SPA - 24 NGUYEN VAN THOAI","SPA","Đà Nẵng"],["1576","SHOP - 140 LE LOI","SHOP","Bắc Giang"],["1575","SPA - 140 LE LOI","SPA","Bắc Giang"],["1574","SHOP - 136 TRUNG HOA","SHOP","Hà Nội"],["1573","SPA - 136 TRUNG HOA","SPA","Hà Nội"],["3395","ADJ - 1 NGUYEN VAN LINH","ADJ","Cần Thơ"],["2421","NG - 1 NGUYEN VAN LINH","NG","Cần Thơ"],["3394","ADJ - 254 VO THI SAU","ADJ","Bà Rịa Vũng Tàu"],["2420","NG - 254 VO THI SAU","NG","Bà Rịa Vũng Tàu"],["3393","ADJ - 1222 TINH LO 10","ADJ","Hồ Chí Minh"],["2419","NG - 1222 TINH LO 10","NG","Hồ Chí Minh"],["3392","ADJ - 133 BIEN HOA","ADJ","Hà Nam"],["2418","NG - 133 BIEN HOA","NG","Hà Nam"],["1572","SHOP - 1222 TINH LO 10","SHOP","Hồ Chí Minh"],["1571","IDC - VNPT TAN THUAN","OTHER","Hồ Chí Minh"],["1570","SHOP - 1 NGUYEN VAN LINH","SHOP","Cần Thơ"],["1569","WH - 1 NGUYEN VAN LINH","WH","Cần Thơ"],["2417","NG - 329 TON DUC THANG","NG","Đắk Nông"],["3391","ADJ - 329 TON DUC THANG","ADJ","Đắk Nông"],["2416","NG - 384 NGUYEN TAT THANH","NG","Bình Phước"],["3390","ADJ - 384 NGUYEN TAT THANH","ADJ","Bình Phước"],["1568","SHOP - 254 VO THI SAU","SHOP","Bà Rịa Vũng Tàu"],["1567","SPA - 254 VO THI SAU","SPA","Bà Rịa Vũng Tàu"],["1566","SHOP - 133 BIEN HOA","SHOP","Hà Nam"],["1565","SPA - 133 BIEN HOA","SPA","Hà Nam"],["3389","ADJ - 50 TAY LAN","ADJ","Hồ Chí Minh"],["2415","NG - 50 TAY LAN","NG","Hồ Chí Minh"],["3388","ADJ - 300 LY THUONG KIET","ADJ","Quảng Nam"],["2414","NG - 300 LY THUONG KIET","NG","Quảng Nam"],["1564","SHOP - 329 TON DUC THANG","SHOP","Đắk Nông"],["1563","SPA - 329 TON DUC THANG","SPA","Đắk Nông"],["1562","SHOP - 71 TRAN HUNG DAO","SHOP","Bình Thuận"],["1561","SPA - 71 TRAN HUNG DAO","SPA","Bình Thuận"],["3387","ADJ - 179 TRAN VAN XA","ADJ","Đồng Nai"],["2413","NG - 179 TRAN VAN XA","NG","Đồng Nai"],["3386","ADJ - 442 PHAM HUNG","ADJ","Cần Thơ"],["2412","NG - 442 PHAM HUNG","NG","Cần Thơ"],["1560","SHOP - 50 TAY LAN","SHOP","Hồ Chí Minh"],["1559","IDC - VIETTEL BINH DUONG","OTHER","Bình Dương"],["3385","ADJ - 4 TAY NAM","ADJ","Đồng Nai"],["2411","NG - 4 TAY NAM","NG","Đồng Nai"],["3384","ADJ - 11 QUANG TRUNG","ADJ","Nghệ An"],["2410","NG - 11 QUANG TRUNG","NG","Nghệ An"],["1558","SHOP - 384 NGUYEN TAT THANH","SHOP","Bình Phước"],["1557","SPA - 384 NGUYEN TAT THANH","SPA","Bình Phước"],["2409","NG - 443 DIEN BIEN PHU","NG","Đà Nẵng"],["3383","ADJ - 443 DIEN BIEN PHU","ADJ","Đà Nẵng"],["2408","NG - 1488 QUOC LO 30","NG","Đồng Tháp"],["3382","ADJ - 1488 QUOC LO 30","ADJ","Đồng Tháp"],["1556","SHOP - 442 PHAM HUNG","SHOP","Cần Thơ"],["1555","SPA - 442 PHAM HUNG","SPA","Cần Thơ"],["1554","SHOP - 300 LY THUONG KIET","SHOP","Quảng Nam"],["1553","SPA - 300 LY THUONG KIET","SPA","Quảng Nam"],["1552","SHOP - 443 DIEN BIEN PHU","SHOP","Đà Nẵng"],["1551","SPA - 443 DIEN BIEN PHU","SPA","Đà Nẵng"],["1550","SHOP - 179 TRAN VAN XA","SHOP","Đồng Nai"],["1549","SPA - 179 TRAN VAN XA","SPA","Đồng Nai"],["1548","SHOP - 1488 QUOC LO 30","SHOP","Đồng Tháp"],["1547","SPA - 1488 QUOC LO 30","SPA","Đồng Tháp"],["1546","SHOP - 11 QUANG TRUNG","SHOP","Nghệ An"],["1545","SPA - 11 QUANG TRUNG","SPA","Nghệ An"],["2407","NG - 98 DT 747A","NG","Bình Dương"],["3381","ADJ - 98 DT 747A","ADJ","Bình Dương"],["2406","NG - 158 TRAN HUNG DAO","NG","Quảng Bình"],["3380","ADJ - 158 TRAN HUNG DAO","ADJ","Quảng Bình"],["1544","SHOP - 4 TAY NAM","SHOP","Đồng Nai"],["1543","WH - 4 TAY NAM","WH","Đồng Nai"],["2405","NG - SPA - 1 HAI BA TRUNG","NG","Lâm Đồng"],["2404","NG - SPA - 393 LE DUAN","NG","Đà Nẵng"],["2403","NG - SPA - 219 YERSIN","NG","Bình Dương"],["2402","NG - SPA - 189 30 THANG 4","NG","Cần Thơ"],["2401","NG - SPA - 177 BA CU","NG","Bà Rịa Vũng Tàu"],["2400","NG - SPA - 1519 PHAM VAN THUAN","NG","Đồng Nai"],["2399","NG - SPA - 220 TAN HUONG","NG","Hồ Chí Minh"],["2398","NG - SPA - 182 CAU GIAY","NG","Hà Nội"],["2397","NG - SPA - 143 NGUYEN TRAI","NG","Hồ Chí Minh"],["2396","NG - SPA - 6 NGUYEN ANH THU","NG","Hồ Chí Minh"],["2395","NG - SPA - 468 NGUYEN THI THAP","NG","Hồ Chí Minh"],["2394","NG - SPA - 657 QUANG TRUNG","NG","Hồ Chí Minh"],["2393","NG - SPA - 119 NGUYEN GIA TRI","NG","Hồ Chí Minh"],["2392","NG - SPA - 176 PHAN DANG LUU","NG","Hồ Chí Minh"],["2391","NG - SPA - 71 HOANG HOA THAM","NG","Hồ Chí Minh"],["2390","NG - SPA - 94 LE VAN VIET","NG","Hồ Chí Minh"],["2389","NG - SPA - 555 3 THANG 2","NG","Hồ Chí Minh"],["1542","SHOP - 98 DT 747A","SHOP","Bình Dương"],["1541","SPA - 98 DT 747A","SPA","Bình Dương"],["1540","SHOP - 158 TRAN HUNG DAO","SHOP","Quảng Bình"],["1539","SPA - 158 TRAN HUNG DAO","SPA","Quảng Bình"],["2388","NG - A26 NGUYEN DU","NG","Tây Ninh"],["3379","ADJ - A26 NGUYEN DU","ADJ","Tây Ninh"],["2387","NG - 118 ONG ICH DUONG","NG","Đà Nẵng"],["3378","ADJ - 118 ONG ICH DUONG","ADJ","Đà Nẵng"],["2386","NG - 31 DINH DUC THIEN","NG","Hồ Chí Minh"],["3377","ADJ - 31 DINH DUC THIEN","ADJ","Hồ Chí Minh"],["1538","OFFICE - 130 AP CHANH","OFFICE","Long An"],["1537","VPDD - 189 NGUYEN VAN HUONG","OTHER","Hồ Chí Minh"],["1536","SHOP - A26 NGUYEN DU","SHOP","Tây Ninh"],["1535","SPA - A26 NGUYEN DU","SPA","Tây Ninh"],["3376","ADJ - 78 DT 835","ADJ","Long An"],["2385","NG - 78 DT 835","NG","Long An"],["3375","ADJ - 334 DINH BO LINH","ADJ","Tiền Giang"],["2384","NG - 334 DINH BO LINH","NG","Tiền Giang"],["1534","SHOP - 31 DINH DUC THIEN","SHOP","Hồ Chí Minh"],["1533","SPA - 31 DINH DUC THIEN","SPA","Hồ Chí Minh"],["3374","ADJ - 59 MAI THUC LOAN","ADJ","Thừa Thiên Huế"],["2383","NG - 59 MAI THUC LOAN","NG","Thừa Thiên Huế"],["1532","SHOP - 118 ONG ICH DUONG","SHOP","Đà Nẵng"],["1531","SPA - 118 ONG ICH DUONG","SPA","Đà Nẵng"],["3373","ADJ - 1016 QUOC LO 91","ADJ","Cần Thơ"],["2382","NG - 1016 QUOC LO 91","NG","Cần Thơ"],["1530","SHOP - 78 DT 835","SHOP","Long An"],["1529","USA - FLORIDA","SHOP","Hồ Chí Minh"],["2381","NG - 49 NGO MAY","NG","Bình Định"],["3372","ADJ - 49 NGO MAY","ADJ","Bình Định"],["1528","SHOP - 334 DINH BO LINH","SHOP","Tiền Giang"],["1527","SPA - 334 DINH BO LINH","SPA","Tiền Giang"],["1526","SHOP - 59 MAI THUC LOAN","SHOP","Thừa Thiên Huế"],["1525","SPA - 59 MAI THUC LOAN","SPA","Thừa Thiên Huế"],["3371","ADJ - 193 NUI THANH","ADJ","Đà Nẵng"],["2380","NG - 193 NUI THANH","NG","Đà Nẵng"],["1524","SHOP - 1016 QUOC LO 91","SHOP","Cần Thơ"],["1523","SPA - 1016 QUOC LO 91","SPA","Cần Thơ"],["1522","SHOP - 49 NGO MAY","SHOP","Bình Định"],["1521","WH - 49 NGO MAY","WH","Bình Định"],["1512","PER - 20541 - NGUYEN DUY PHUOC HIEP","PER","Hồ Chí Minh"],["1511","PER - 21915 - HO TRAN PHU DUONG","PER","Hồ Chí Minh"],["1510","PER - 220890 - TU VINH LAM","PER","Hồ Chí Minh"],["1509","PER - 230198 - LUC VI CO","PER","Hồ Chí Minh"],["1508","PER - 231442 - NGUYEN MINH TAM","PER","Hồ Chí Minh"],["1507","PER - 231787 - LE HOANH THAN","PER","Hồ Chí Minh"],["1506","PER - 240345 - NGUYEN BACH HUY","PER","Hồ Chí Minh"],["1505","PER - 240389 - NGUYEN DUC TRAN MINH KHAI","PER","Hồ Chí Minh"],["1504","PER - 240688 - NGUYEN TRUNG KIEN","PER","Hồ Chí Minh"],["1503","PER - 240770 - NGUYEN VAN YEN","PER","Hồ Chí Minh"],["1502","PER - 241611 - TO LE TRUNG HIEU","PER","Hồ Chí Minh"],["1501","PER - 241679 - NGUYEN LE QUANG","PER","Hồ Chí Minh"],["1500","PER - 241699 - VO MINH HOANG","PER","Hồ Chí Minh"],["1499","PER - 241822 - TRAN TRONG HUNG","PER","Hồ Chí Minh"],["1498","PER - 242060 - NGUYEN TRUNG HIEU","PER","Hồ Chí Minh"],["2379","NG - 182 PHAN DANG LUU","NG","Đà Nẵng"],["3370","ADJ - 182 PHAN DANG LUU","ADJ","Đà Nẵng"],["1497","PER - 17122 - VO THANH PHI","PER","Hồ Chí Minh"],["1496","PER - 20142 - NGUYEN BA TRUNG","PER","Hồ Chí Minh"],["1495","PER - 20253 - KIM THANH VINH","PER","Hồ Chí Minh"],["1494","PER - 20399 - NGUYEN XUAN CUONG","PER","Hồ Chí Minh"],["1493","PER - 20532 - TRAN VAN LUAN","PER","Hồ Chí Minh"],["1492","PER - 20640 - NGUYEN TRAN ANH KHOA","PER","Hồ Chí Minh"],["1491","PER - 21514 - HUYNH VAN MEN","PER","Hồ Chí Minh"],["1490","PER - 21528 - NGUYEN HOANG MINH","PER","Hồ Chí Minh"],["1489","PER - 22224 - PHAM HAI DANG","PER","Hồ Chí Minh"],["1488","PER - 22283 - PHAM NGOC DIEM","PER","Hồ Chí Minh"],["1487","PER - 221217 - NGUYEN VAN DOAN","PER","Hồ Chí Minh"],["1486","PER - 221560 - NGUYEN QUOC THANH TONG","PER","Hồ Chí Minh"],["1485","PER - 221721 - DANG XUAN KHANH","PER","Hồ Chí Minh"],["1484","PER - 231318 - NGUYEN TRUNG KIEN","PER","Hồ Chí Minh"],["1483","PER - 231470 - NGUYEN TUAN KIET","PER","Hồ Chí Minh"],["1482","PER - 232445 - TRAN QUOC TINH","PER","Hồ Chí Minh"],["1481","PER - 233099 - LE TRUNG NHAN","PER","Hồ Chí Minh"],["1480","PER - 240287 - TRAN MANH HUNG","PER","Hồ Chí Minh"],["3369","ADJ - 2 QUOC LO 22B","ADJ","Tây Ninh"],["2378","NG - 2 QUOC LO 22B","NG","Tây Ninh"],["3368","ADJ - 2857 LUONG DINH CUA","ADJ","Bình Dương"],["2377","NG - 2857 LUONG DINH CUA","NG","Bình Dương"],["1478","SHOP - 193 NUI THANH","SHOP","Đà Nẵng"],["1477","WH - 193 NUI THANH KT","WH","Đà Nẵng"],["1475","MKT - 555 3 THANG 2","OTHER","Hồ Chí Minh"],["1474","SHOP - 182 PHAN DANG LUU","SHOP","Đà Nẵng"],["1473","WH - 193 NUI THANH","WH","Đà Nẵng"],["1472","SHOP - 2 QUOC LO 22B","SHOP","Tây Ninh"],["1471","SPA - 2 QUOC LO 22B","SPA","Tây Ninh"],["1470","SHOP - 2857 LUONG DINH CUA","SHOP","Bình Dương"],["1469","SPA - 2857 LUONG DINH CUA","SPA","Bình Dương"],["2375","NG - GENERAL 311 TAY THANH","NG","Hồ Chí Minh"],["2374","NG - 1099 HUNG VUONG","NG","Hậu Giang"],["3367","ADJ - 1099 HUNG VUONG","ADJ","Hậu Giang"],["2373","NG - 268 NGUYEN HOANG","NG","Hà Nội"],["3366","ADJ - 268 NGUYEN HOANG","ADJ","Hà Nội"],["1468","SHOP - 1099 HUNG VUONG","SHOP","Hậu Giang"],["1467","SPA - 1099 HUNG VUONG","SPA","Hậu Giang"],["1465","ODM - 555 3 THANG 2","OTHER","Hồ Chí Minh"],["3365","ADJ - 18 MAN THIEN","ADJ","Hồ Chí Minh"],["2372","NG - 18 MAN THIEN","NG","Hồ Chí Minh"],["3364","ADJ - 109 HUNG VUONG","ADJ","Đồng Tháp"],["2371","NG - 109 HUNG VUONG","NG","Đồng Tháp"],["1464","SHOP - 18 MAN THIEN","SHOP","Hồ Chí Minh"],["1463","SPA - 18 MAN THIEN","SPA","Hồ Chí Minh"],["1214","WH - F5 - 182 CAU GIAY KT","WH","Hà Nội"],["1456","WH - 170 QUOC LO 1A KT HN2","WH","Hồ Chí Minh"],["3363","ADJ - 62 VO THI SAU","ADJ","Bà Rịa Vũng Tàu"],["2370","NG - 62 VO THI SAU","NG","Bà Rịa Vũng Tàu"],["3362","ADJ - 219 KHAM THIEN","ADJ","Hà Nội"],["2369","NG - 219 KHAM THIEN","NG","Hà Nội"],["3361","ADJ - 125 NGUYEN VAN CU","ADJ","Cần Thơ"],["2368","NG - 125 NGUYEN VAN CU","NG","Cần Thơ"],["1462","SHOP - 62 VO THI SAU","SHOP","Bà Rịa Vũng Tàu"],["1461","SPA - 62 VO THI SAU","SPA","Bà Rịa Vũng Tàu"],["1460","SHOP - 109 HUNG VUONG","SHOP","Đồng Tháp"],["1459","SPA - 109 HUNG VUONG","SPA","Đồng Tháp"],["1458","SHOP - 219 KHAM THIEN","SHOP","Hà Nội"],["1457","WH - 219 KHAM THIEN KT","WH","Hà Nội"],["3360","ADJ - 170 QUOC LO 1A","ADJ","Hồ Chí Minh"],["2367","NG - 170 QUOC LO 1A","NG","Hồ Chí Minh"],["1455","GIFT - 170 QUOC LO 1A","GIFT","Hồ Chí Minh"],["1454","KZ - 170 QUOC LO 1A","KZ","Hồ Chí Minh"],["1453","SUPPLYCHAIN - 170 QUOC LO 1A","NGANHHANG","Hồ Chí Minh"],["1452","WH - 170 QUOC LO 1A KT HN1","WH","Hồ Chí Minh"],["1451","WH - 170 QUOC LO 1A KT8","WH","Hồ Chí Minh"],["1450","WH - 170 QUOC LO 1A KT7","WH","Hồ Chí Minh"],["1449","WH - 170 QUOC LO 1A KT6","WH","Hồ Chí Minh"],["1448","WH - 170 QUOC LO 1A KT5","WH","Hồ Chí Minh"],["1447","WH - 170 QUOC LO 1A KT4","WH","Hồ Chí Minh"],["1446","WH - 170 QUOC LO 1A KT3","WH","Hồ Chí Minh"],["1445","WH - 170 QUOC LO 1A KT2","WH","Hồ Chí Minh"],["1444","WH - 170 QUOC LO 1A KT1","WH","Hồ Chí Minh"],["1443","WH - 170 QUOC LO 1A","WH","Hồ Chí Minh"],["1442","SHOP - 268 NGUYEN HOANG","SHOP","Hà Nội"],["1441","SPA - 268 NGUYEN HOANG","SPA","Hà Nội"],["1440","SHOP - 125 NGUYEN VAN CU","SHOP","Cần Thơ"],["1439","SPA - 125 NGUYEN VAN CU","SPA","Cần Thơ"],["2366","NG - 531 DO XUAN HOP","NG","Hồ Chí Minh"],["3359","ADJ - 531 DO XUAN HOP","ADJ","Hồ Chí Minh"],["1438","SHOP - 531 DO XUAN HOP","SHOP","Hồ Chí Minh"],["1437","SPA - 531 DO XUAN HOP","SPA","Hồ Chí Minh"],["3358","ADJ - 404 HO HOC LAM","ADJ","Hồ Chí Minh"],["2365","NG - 404 HO HOC LAM","NG","Hồ Chí Minh"],["1436","SHOP - 170 QUOC LO 1A","SHOP","Hồ Chí Minh"],["1435","WH - 22 TAN THOI NHAT KT HN1","WH","Hồ Chí Minh"],["1434","SHOP - 404 HO HOC LAM","SHOP","Hồ Chí Minh"],["1433","SPA - 404 HO HOC LAM","SPA","Hồ Chí Minh"],["3357","ADJ - 106 NGUYEN TAT THANH","ADJ","Đắk Nông"],["2364","NG - 106 NGUYEN TAT THANH","NG","Đắk Nông"],["1432","SHOP - 106 NGUYEN TAT THANH","SHOP","Đắk Nông"],["1431","SPA - 106 NGUYEN TAT THANH","SPA","Đắk Nông"],["3356","ADJ - 457 NGUYEN VAN TAO","ADJ","Hồ Chí Minh"],["2363","NG - 457 NGUYEN VAN TAO","NG","Hồ Chí Minh"],["3355","ADJ - 191 DO TUONG PHONG","ADJ","Long An"],["2362","NG - 191 DO TUONG PHONG","NG","Long An"],["1430","SHOP - 457 NGUYEN VAN TAO","SHOP","Hồ Chí Minh"],["1429","SPA - 457 NGUYEN VAN TAO","SPA","Hồ Chí Minh"],["1428","SHOP - 191 DO TUONG PHONG","SHOP","Long An"],["1427","SPA - 191 DO TUONG PHONG","SPA","Long An"],["2361","NG - 83 MAC THIEN TICH","NG","Kiên Giang"],["3354","ADJ - 83 MAC THIEN TICH","ADJ","Kiên Giang"],["2360","NG - 90 NGUYEN HUE","NG","Vĩnh Long"],["3353","ADJ - 90 NGUYEN HUE","ADJ","Vĩnh Long"],["2359","NG - 302 NGUYEN TRAI","NG","Hà Nội"],["3352","ADJ - 302 NGUYEN TRAI","ADJ","Hà Nội"],["2358","NG - 29 HOANG VIET","NG","Hồ Chí Minh"],["3351","ADJ - 29 HOANG VIET","ADJ","Hồ Chí Minh"],["2357","NG - 39 QUOC LO 13","NG","Bình Phước"],["3350","ADJ - 39 QUOC LO 13","ADJ","Bình Phước"],["3349","ADJ - 919 HAU GIANG","ADJ","Hồ Chí Minh"],["2356","NG - 919 HAU GIANG","NG","Hồ Chí Minh"],["3348","ADJ - C6 LY THAI TO","ADJ","Đồng Nai"],["2355","NG - C6 LY THAI TO","NG","Đồng Nai"],["1426","SHOP - 83 MAC THIEN TICH","SHOP","Kiên Giang"],["1425","SPA - 83 MAC THIEN TICH","SPA","Kiên Giang"],["1424","SHOP - 90 NGUYEN HUE","SHOP","Vĩnh Long"],["1423","SPA - 90 NGUYEN HUE","SPA","Vĩnh Long"],["1422","SHOP - 302 NGUYEN TRAI","SHOP","Hà Nội"],["1421","SPA - 302 NGUYEN TRAI","SPA","Hà Nội"],["1420","SHOP - 29 HOANG VIET","SHOP","Hồ Chí Minh"],["1419","OFFICE - 29 HOANG VIET","OFFICE","Hồ Chí Minh"],["1418","SHOP - 39 QUOC LO 13","SHOP","Bình Phước"],["1417","SPA - 39 QUOC LO 13","SPA","Bình Phước"],["1416","SHOP - C6 LY THAI TO","SHOP","Đồng Nai"],["1415","SPA - C6 LY THAI TO","SPA","Đồng Nai"],["2354","NG - 21 QUOC LO 20","NG","Đồng Nai"],["3347","ADJ - 21 QUOC LO 20","ADJ","Đồng Nai"],["2353","NG - 65 DUONG THI MUOI","NG","Hồ Chí Minh"],["3346","ADJ - 65 DUONG THI MUOI","ADJ","Hồ Chí Minh"],["3345","ADJ - 20 NGUYEN HUU THO","ADJ","Long An"],["2352","NG - 20 NGUYEN HUU THO","NG","Long An"],["3344","ADJ - 70 TRAN HUNG DAO","ADJ","Bình Phước"],["2351","NG - 70 TRAN HUNG DAO","NG","Bình Phước"],["3343","ADJ - 126 TINH LO 8","ADJ","Hồ Chí Minh"],["2350","NG - 126 TINH LO 8","NG","Hồ Chí Minh"],["3342","ADJ - 18 VO THI SAU","ADJ","Đồng Nai"],["2349","NG - 18 VO THI SAU","NG","Đồng Nai"],["1414","SHOP - 919 HAU GIANG","SHOP","Hồ Chí Minh"],["1413","SHOP - EVENT 2","EVENT","Hồ Chí Minh"],["2348","NG - 113 LE LOI","NG","Bình Thuận"],["3341","ADJ - 113 LE LOI","ADJ","Bình Thuận"],["3340","ADJ - 10 HUNG VUONG","ADJ","Lâm Đồng"],["2347","NG - 10 HUNG VUONG","NG","Lâm Đồng"],["1412","SHOP - 70 TRAN HUNG DAO","SHOP","Bình Phước"],["1411","SPA - 70 TRAN HUNG DAO","SPA","Bình Phước"],["3339","ADJ - 179 PHAN CHU TRINH","ADJ","Lâm Đồng"],["2346","NG - 179 PHAN CHU TRINH","NG","Lâm Đồng"],["2345","NG - QUOC LO 51","NG","Bà Rịa Vũng Tàu"],["3338","ADJ - QUOC LO 51","ADJ","Bà Rịa Vũng Tàu"],["1410","SHOP - 21 QUOC LO 20","SHOP","Đồng Nai"],["1409","SPA - 21 QUOC LO 20","SPA","Đồng Nai"],["1408","SHOP - 126 TINH LO 8","SHOP","Hồ Chí Minh"],["1407","SPA - 126 TINH LO 8","SPA","Hồ Chí Minh"],["1406","SHOP - 113 LE LOI","SHOP","Bình Thuận"],["1405","SPA - 113 LE LOI","SPA","Bình Thuận"],["1404","SHOP - 20 NGUYEN HUU THO","SHOP","Long An"],["1403","SPA - 20 NGUYEN HUU THO","SPA","Long An"],["3337","ADJ - 70 LE VAN KHUONG","ADJ","Hồ Chí Minh"],["2344","NG - 70 LE VAN KHUONG","NG","Hồ Chí Minh"],["2343","NG - 2203 HUNG VUONG","NG","Khánh Hòa"],["3336","ADJ - 2203 HUNG VUONG","ADJ","Khánh Hòa"],["3335","ADJ - 214 QUOC LO 62","ADJ","Long An"],["2342","NG - 214 QUOC LO 62","NG","Long An"],["1402","SHOP - 18 VO THI SAU","SHOP","Đồng Nai"],["1401","SPA - 18 VO THI SAU","SPA","Đồng Nai"],["1400","SHOP - QUOC LO 51","SHOP","Bà Rịa Vũng Tàu"],["1399","SPA - QUOC LO 51","SPA","Bà Rịa Vũng Tàu"],["1398","SHOP - 179 PHAN CHU TRINH","SHOP","Lâm Đồng"],["1397","SPA - 179 PHAN CHU TRINH","SPA","Lâm Đồng"],["1396","SHOP - 214 QUOC LO 62","SHOP","Long An"],["1395","SPA - 214 QUOC LO 62","SPA","Long An"],["3334","ADJ - 274 GO XOAI","ADJ","Hồ Chí Minh"],["2341","NG - 274 GO XOAI","NG","Hồ Chí Minh"],["3333","ADJ - 369 NGUYEN VAN TANG","ADJ","Hồ Chí Minh"],["2340","NG - 369 NGUYEN VAN TANG","NG","Hồ Chí Minh"],["1394","SHOP - 10 HUNG VUONG","SHOP","Lâm Đồng"],["1393","MATERIAL - 311 TAY THANH - MTG","OTHER","Hồ Chí Minh"],["1392","SHOP - 65 DUONG THI MUOI","SHOP","Hồ Chí Minh"],["1391","SEMI FINISHED PRODUCT - 311 TAY THANH - MTG","OTHER","Hồ Chí Minh"],["3332","ADJ - 151 QUOC LO 9","ADJ","Quảng Trị"],["2339","NG - 151 QUOC LO 9","NG","Quảng Trị"],["3331","ADJ - 129 MAI THI HONG HANH","ADJ","Kiên Giang"],["2338","NG - 129 MAI THI HONG HANH","NG","Kiên Giang"],["1390","WH - 30 PHAN DINH PHUNG","WH","Gia Lai"],["1389","WH - 366 LE DUAN","WH","Đắk Lắk"],["1388","WH - 127 NGUYEN TRAI","WH","Bình Dương"],["1387","WH - 57 TRAN PHU","WH","Kiên Giang"],["1386","WH - 517 PHU LOI","WH","Bình Dương"],["1385","WH - 362 DONG KHOI","WH","Đồng Nai"],["1384","SHOP - 70 LE VAN KHUONG","SHOP","Hồ Chí Minh"],["1383","FINISHED PRODUCT - 311 TAY THANH - MTG","OTHER","Hồ Chí Minh"],["2337","NG - 199 HUNG VUONG","NG","Gia Lai"],["3330","ADJ - 199 HUNG VUONG","ADJ","Gia Lai"],["2336","NG - 7 QUOC LO 50","NG","Long An"],["3329","ADJ - 7 QUOC LO 50","ADJ","Long An"],["3328","ADJ - 57 QUANG TRUNG","ADJ","Hồ Chí Minh"],["2335","NG - 57 QUANG TRUNG","NG","Hồ Chí Minh"],["3327","ADJ - 36 LE VAN CHI","ADJ","Hồ Chí Minh"],["2334","NG - 36 LE VAN CHI","NG","Hồ Chí Minh"],["1382","SHOP - 274 GO XOAI","SHOP","Hồ Chí Minh"],["1381","TECH - 555 3 THANG 2","OTHER","Hồ Chí Minh"],["1380","SHOP - 151 QUOC LO 9","SHOP","Quảng Trị"],["1379","SPA - 151 QUOC LO 9","SPA","Quảng Trị"],["1378","SHOP - 2203 HUNG VUONG","SHOP","Khánh Hòa"],["1377","SPA - 2203 HUNG VUONG","SPA","Khánh Hòa"],["2333","NG - 398 2 THANG 4","NG","Khánh Hòa"],["3326","ADJ - 398 2 THANG 4","ADJ","Khánh Hòa"],["3325","ADJ - 54 PHAM HUU LAU","ADJ","Hồ Chí Minh"],["2332","NG - 54 PHAM HUU LAU","NG","Hồ Chí Minh"],["1376","SHOP - 369 NGUYEN VAN TANG","SHOP","Hồ Chí Minh"],["1375","SPA - 369 NGUYEN VAN TANG","SPA","Hồ Chí Minh"],["3324","ADJ - 432 CACH MANG THANG 8","ADJ","Hồ Chí Minh"],["2331","NG - 432 CACH MANG THANG 8","NG","Hồ Chí Minh"],["2330","NG - 224 HUNG VUONG","NG","Đồng Tháp"],["3323","ADJ - 224 HUNG VUONG","ADJ","Đồng Tháp"],["3322","ADJ - 66 TRUONG DINH","ADJ","Tiền Giang"],["2329","NG - 66 TRUONG DINH","NG","Tiền Giang"],["3321","ADJ - 348 NGUYEN CHI CONG","ADJ","Tiền Giang"],["2328","NG - 348 NGUYEN CHI CONG","NG","Tiền Giang"],["1374","SHOP - 199 HUNG VUONG","SHOP","Gia Lai"],["1373","SPA - 199 HUNG VUONG","SPA","Gia Lai"],["1372","SHOP - 129 MAI THI HONG HANH","SHOP","Kiên Giang"],["1371","SPA - 129 MAI THI HONG HANH","SPA","Kiên Giang"],["1370","SHOP - 57 QUANG TRUNG","SHOP","Hồ Chí Minh"],["1369","SPA - 57 QUANG TRUNG","SPA","Hồ Chí Minh"],["1368","SHOP - 36 LE VAN CHI","SHOP","Hồ Chí Minh"],["1367","SPA - 36 LE VAN CHI","SPA","Hồ Chí Minh"],["3320","ADJ - 127 DANG VAN BI","ADJ","Hồ Chí Minh"],["2327","NG - 127 DANG VAN BI","NG","Hồ Chí Minh"],["3319","ADJ - C9 VO VAN VAN","ADJ","Hồ Chí Minh"],["2326","NG - C9 VO VAN VAN","NG","Hồ Chí Minh"],["1366","SHOP - 54 PHAM HUU LAU","SHOP","Hồ Chí Minh"],["1365","SPA - 54 PHAM HUU LAU","SPA","Hồ Chí Minh"],["1364","SHOP - 432 CACH MANG THANG 8","SHOP","Hồ Chí Minh"],["1363","SPA - 432 CACH MANG THANG 8","SPA","Hồ Chí Minh"],["1362","SHOP - 398 2 THANG 4","SHOP","Khánh Hòa"],["1361","SPA - 398 2 THANG 4","SPA","Khánh Hòa"],["1360","SHOP - 7 QUOC LO 50","SHOP","Long An"],["1359","SPA - 7 QUOC LO 50","SPA","Long An"],["1358","SHOP - 224 HUNG VUONG","SHOP","Đồng Tháp"],["1357","SPA - 224 HUNG VUONG","SPA","Đồng Tháp"],["1356","SHOP - 66 TRUONG DINH","SHOP","Tiền Giang"],["1355","WH - 18 AU CO KT","WH","Đà Nẵng"],["3318","ADJ - 95 CACH MANG THANG 8","ADJ","Bình Dương"],["2325","NG - 95 CACH MANG THANG 8","NG","Bình Dương"],["1354","SHOP - 348 NGUYEN CHI CONG","SHOP","Tiền Giang"],["1353","SPA - 348 NGUYEN CHI CONG","SPA","Tiền Giang"],["3317","ADJ - 362 DONG KHOI","ADJ","Đồng Nai"],["2324","NG - 362 DONG KHOI","NG","Đồng Nai"],["3316","ADJ - 225 DINH PHONG PHU","ADJ","Hồ Chí Minh"],["2323","NG - 225 DINH PHONG PHU","NG","Hồ Chí Minh"],["2322","NG - 206 NGUYEN TAT THANH","NG","Đắk Lắk"],["3315","ADJ - 206 NGUYEN TAT THANH","ADJ","Đắk Lắk"],["3314","ADJ - 479 30 THANG 4","ADJ","Bà Rịa Vũng Tàu"],["2321","NG - 479 30 THANG 4","NG","Bà Rịa Vũng Tàu"],["1352","SHOP - C9 VO VAN VAN","SHOP","Hồ Chí Minh"],["1351","SPA - C9 VO VAN VAN","SPA","Hồ Chí Minh"],["1350","SHOP - 127 DANG VAN BI","SHOP","Hồ Chí Minh"],["1349","TECH - 127 DANG VAN BI","OTHER","Hồ Chí Minh"],["3313","ADJ - 366 LE DUAN","ADJ","Đắk Lắk"],["2320","NG - 366 LE DUAN","NG","Đắk Lắk"],["1348","SHOP - 225 DINH PHONG PHU","SHOP","Hồ Chí Minh"],["1347","WH - 22 TAN THOI NHAT KT7","WH","Hồ Chí Minh"],["1346","SHOP - 362 DONG KHOI","SHOP","Đồng Nai"],["1345","WH - 22 TAN THOI NHAT KT8","WH","Hồ Chí Minh"],["2319","NG - 67 DANG THUC VINH","NG","Hồ Chí Minh"],["3312","ADJ - 67 DANG THUC VINH","ADJ","Hồ Chí Minh"],["3311","ADJ - 130 NGO QUYEN","ADJ","Vĩnh Long"],["2318","NG - 130 NGO QUYEN","NG","Vĩnh Long"],["2317","NG - 542 QUOC LO 20","NG","Lâm Đồng"],["3310","ADJ - 542 QUOC LO 20","ADJ","Lâm Đồng"],["3309","ADJ - 895 TRAN HUNG DAO","ADJ","An Giang"],["1344","SHOP - 366 LE DUAN","SHOP","Đắk Lắk"],["1343","SPA - 366 LE DUAN","SPA","Đắk Lắk"],["3308","ADJ - 230 AU CO","ADJ","Hồ Chí Minh"],["2316","NG - 230 AU CO","NG","Hồ Chí Minh"],["1342","SHOP - 206 NGUYEN TAT THANH","SHOP","Đắk Lắk"],["1341","SPA - 206 NGUYEN TAT THANH","SPA","Đắk Lắk"],["1340","SHOP - 479 30 THANG 4","SHOP","Bà Rịa Vũng Tàu"],["1339","SPA - 479 30 THANG 4","SPA","Bà Rịa Vũng Tàu"],["3307","ADJ - 78 LE LOI","ADJ","Đồng Tháp"],["2315","NG - 78 LE LOI","NG","Đồng Tháp"],["3306","ADJ - 124 30 THANG 4","ADJ","Tiền Giang"],["2314","NG - 124 30 THANG 4","NG","Tiền Giang"],["3305","ADJ - 650 NGUYEN ANH THU","ADJ","Hồ Chí Minh"],["2313","NG - 650 NGUYEN ANH THU","NG","Hồ Chí Minh"],["3304","ADJ - 1838 HUYNH TAN PHAT - OLD","ADJ","Hồ Chí Minh"],["2312","NG - 895 TRAN HUNG DAO","NG","An Giang"],["3303","ADJ - 1838 HUYNH TAN PHAT","ADJ","Hồ Chí Minh"],["2310","NG - 1838 HUYNH TAN PHAT","NG","Hồ Chí Minh"],["1338","SHOP - 67 DANG THUC VINH","SHOP","Hồ Chí Minh"],["1337","SPA - 67 DANG THUC VINH","SPA","Hồ Chí Minh"],["1336","SHOP - 130 NGO QUYEN","SHOP","Vĩnh Long"],["1335","SPA - 130 NGO QUYEN","SPA","Vĩnh Long"],["1334","SHOP - 542 QUOC LO 20","SHOP","Lâm Đồng"],["1333","WH - 542 QUOC LO 20","WH","Lâm Đồng"],["1332","SHOP - 650 NGUYEN ANH THU","SHOP","Hồ Chí Minh"],["1331","WH - 217 NGUYEN VAN CU","WH","Nghệ An"],["1330","SHOP - 230 AU CO","SHOP","Hồ Chí Minh"],["1329","SPA - 230 AU CO","SPA","Hồ Chí Minh"],["3302","ADJ - 60 NGUYEN CONG TRU","ADJ","Hậu Giang"],["2309","NG - 60 NGUYEN CONG TRU","NG","Hậu Giang"],["3301","ADJ - 284 BUI THI XUAN","ADJ","Lâm Đồng"],["2308","NG - 284 BUI THI XUAN","NG","Lâm Đồng"],["1328","SHOP - 124 30 THANG 4","SHOP","Tiền Giang"],["1327","SPA - 124 30 THANG 4","SPA","Tiền Giang"],["1326","SHOP - 78 LE LOI","SHOP","Đồng Tháp"],["1325","SPA - 78 LE LOI","SPA","Đồng Tháp"],["3300","ADJ - 141 CACH MANG THANG 8","ADJ","Cần Thơ"],["2307","NG - 141 CACH MANG THANG 8","NG","Cần Thơ"],["3299","ADJ - 57 TRAN PHU","ADJ","Kiên Giang"],["2306","NG - 57 TRAN PHU","NG","Kiên Giang"],["1324","SHOP - 895 TRAN HUNG DAO","SHOP","An Giang"],["1323","SPA - 895 TRAN HUNG DAO","SPA","An Giang"],["1322","SHOP - 60 NGUYEN CONG TRU","SHOP","Hậu Giang"],["1321","SPA - 60 NGUYEN CONG TRU","SPA","Hậu Giang"],["1320","SHOP - 1838 HUYNH TAN PHAT","SHOP","Hồ Chí Minh"],["1319","SPA - 1838 HUYNH TAN PHAT","SPA","Hồ Chí Minh"],["3298","ADJ - 75 3 THANG 2","ADJ","Đồng Nai"],["2305","NG - 75 3 THANG 2","NG","Đồng Nai"],["3297","ADJ - 608 NGUYEN DUY TRINH","ADJ","Hồ Chí Minh"],["2304","NG - 608 NGUYEN DUY TRINH","NG","Hồ Chí Minh"],["3296","ADJ - 477 LE VAN THO","ADJ","Hồ Chí Minh"],["2303","NG - 477 LE VAN THO","NG","Hồ Chí Minh"],["3295","ADJ - 105 PHAM NGOC THACH","ADJ","Hà Nội"],["2302","NG - 105 PHAM NGOC THACH","NG","Hà Nội"],["1318","SHOP - 284 BUI THI XUAN","SHOP","Lâm Đồng"],["1317","SPA - 284 BUI THI XUAN","SPA","Lâm Đồng"],["1316","SHOP - 141 CACH MANG THANG 8","SHOP","Cần Thơ"],["1315","SPA - 141 CACH MANG THANG 8","SPA","Cần Thơ"],["1314","SHOP - 57 TRAN PHU","SHOP","Kiên Giang"],["1313","SPA - 57 TRAN PHU","SPA","Kiên Giang"],["1312","SHOP - 75 3 THANG 2","SHOP","Đồng Nai"],["1311","SPA - 75 3 THANG 2","SPA","Đồng Nai"],["1310","SHOP - 608 NGUYEN DUY TRINH","SHOP","Hồ Chí Minh"],["1309","SPA - 608 NGUYEN DUY TRINH","SPA","Hồ Chí Minh"],["1308","SHOP - 477 LE VAN THO","SHOP","Hồ Chí Minh"],["1307","SPA - 477 LE VAN THO","SPA","Hồ Chí Minh"],["3294","ADJ - 39 TRAN PHU","ADJ","Hà Tĩnh"],["2301","NG - 39 TRAN PHU","NG","Hà Tĩnh"],["3293","ADJ - 240 TINH LO 825","ADJ","Long An"],["2300","NG - 240 TINH LO 825","NG","Long An"],["3292","ADJ - 1030 LE VAN LUONG","ADJ","Hồ Chí Minh"],["2299","NG - 1030 LE VAN LUONG","NG","Hồ Chí Minh"],["3291","ADJ - 18 AU CO","ADJ","Đà Nẵng"],["2298","NG - 18 AU CO","NG","Đà Nẵng"],["3290","ADJ - 346 TRAN HUNG DAO","ADJ","Kon Tum"],["2297","NG - 346 TRAN HUNG DAO","NG","Kon Tum"],["1306","SHOP - 105 PHAM NGOC THACH","SHOP","Hà Nội"],["1305","SPA - 105 PHAM NGOC THACH","SPA","Hà Nội"],["1304","SHOP - 95 CACH MANG THANG 8","SHOP","Bình Dương"],["1303","SPA - 95 CACH MANG THANG 8","SPA","Bình Dương"],["3289","ADJ - 105 BA HOM","ADJ","Hồ Chí Minh"],["2296","NG - 105 BA HOM","NG","Hồ Chí Minh"],["3288","ADJ - 49 MAU THAN","ADJ","Cần Thơ"],["2295","NG - 49 MAU THAN","NG","Cần Thơ"],["3287","ADJ - 68 TINH LO 8","ADJ","Hồ Chí Minh"],["2294","NG - 68 TINH LO 8","NG","Hồ Chí Minh"],["1302","SHOP - 240 TINH LO 825","SHOP","Long An"],["1301","SPA - 240 TINH LO 825","SPA","Long An"],["3286","ADJ - 89 3 THANG 2","ADJ","Cần Thơ"],["2293","NG - 89 3 THANG 2","NG","Cần Thơ"],["1300","SHOP - 1030 LE VAN LUONG","SHOP","Hồ Chí Minh"],["1299","SPA - 1030 LE VAN LUONG","SPA","Hồ Chí Minh"],["1298","SHOP - 39 TRAN PHU","SHOP","Hà Tĩnh"],["1297","SPA - 39 TRAN PHU","SPA","Hà Tĩnh"],["1296","SHOP - 105 BA HOM","SHOP","Hồ Chí Minh"],["1295","SPA - 105 BA HOM","SPA","Hồ Chí Minh"],["3285","ADJ - 447 KHA VAN CAN","ADJ","Hồ Chí Minh"],["2292","NG - 447 KHA VAN CAN","NG","Hồ Chí Minh"],["3284","ADJ - 166 HUNG VUONG","ADJ","Bình Dương"],["2291","NG - 166 HUNG VUONG","NG","Bình Dương"],["3283","ADJ - 225 30 THANG 4","ADJ","Đồng Nai"],["2290","NG - 225 30 THANG 4","NG","Đồng Nai"],["1294","SHOP - 18 AU CO","SHOP","Đà Nẵng"],["1293","WH - 18 AU CO","WH","Đà Nẵng"],["1292","SHOP - 346 TRAN HUNG DAO","SHOP","Kon Tum"],["1291","SPA - 346 TRAN HUNG DAO","SPA","Kon Tum"],["1290","SHOP - 68 TINH LO 8","SHOP","Hồ Chí Minh"],["1289","SPA - 68 TINH LO 8","SPA","Hồ Chí Minh"],["1288","SHOP - 49 MAU THAN","SHOP","Cần Thơ"],["1287","SPA - 49 MAU THAN","SPA","Cần Thơ"],["1286","SHOP - 89 3 THANG 2","SHOP","Cần Thơ"],["1285","SPA - 89 3 THANG 2","SPA","Cần Thơ"],["3282","","OTHER","Hồ Chí Minh"],["3281","ADJ - 521 NGUYEN TRI PHUONG","ADJ","Bình Dương"],["2289","NG - 521 NGUYEN TRI PHUONG","NG","Bình Dương"],["3280","ADJ - 104 PHAN CHU TRINH","ADJ","Quảng Nam"],["2288","NG - 104 PHAN CHU TRINH","NG","Quảng Nam"],["2287","NG - 389 HUNG VUONG","NG","Đồng Nai"],["3279","ADJ - 389 HUNG VUONG","ADJ","Đồng Nai"],["1284","SHOP - 166 HUNG VUONG","SHOP","Bình Dương"],["1283","SPA - 166 HUNG VUONG","SPA","Bình Dương"],["1282","SHOP - 447 KHA VAN CAN","SHOP","Hồ Chí Minh"],["1281","VPDD - 43 CAT LAI","OTHER","Hồ Chí Minh"],["2286","NG - 422 LE DUAN","NG","Đồng Nai"],["1280","SHOP - 225 30 THANG 4","SHOP","Đồng Nai"],["1279","WH - 225 30 THANG 4","WH","Đồng Nai"],["1278","SHOP - 521 NGUYEN TRI PHUONG","SHOP","Bình Dương"],["1277","SPA - 521 NGUYEN TRI PHUONG","SPA","Bình Dương"],["2285","NG - 160 30 THANG 4","NG","Kiên Giang"],["3278","ADJ - 160 30 THANG 4","ADJ","Kiên Giang"],["2284","NG - 1 22 THANG 12","NG","Bình Dương"],["3277","ADJ - 1 22 THANG 12","ADJ","Bình Dương"],["1276","SHOP - 104 PHAN CHU TRINH","SHOP","Quảng Nam"],["1275","SPA - 104 PHAN CHU TRINH","SPA","Quảng Nam"],["1274","SHOP - 389 HUNG VUONG","SHOP","Đồng Nai"],["1273","SPA - 389 HUNG VUONG","SPA","Đồng Nai"],["1272","SHOP - 422 LE DUAN","SHOP","Đồng Nai"],["1271","SPA - 422 LE DUAN","SPA","Đồng Nai"],["2283","NG - 61 NGUYEN AN NINH","NG","Bình Dương"],["3276","ADJ - 61 NGUYEN AN NINH","ADJ","Bình Dương"],["1270","SHOP - 1 22 THANG 12","SHOP","Bình Dương"],["1269","SPA - 1 22 THANG 12","SPA","Bình Dương"],["3275","ADJ - 49 PHU LOI","ADJ","Sóc Trăng"],["2282","NG - 49 PHU LOI","NG","Sóc Trăng"],["3274","ADJ - 212 LE LOI","ADJ","An Giang"],["2281","NG - 212 LE LOI","NG","An Giang"],["3273","ADJ - 122 TRAN HUNG DAO","ADJ","Bắc Ninh"],["2280","NG - 122 TRAN HUNG DAO","NG","Bắc Ninh"],["3271","ADJ - 329 HOANG DIEU","ADJ","Đà Nẵng"],["2279","NG - 329 HOANG DIEU","NG","Đà Nẵng"],["3272","ADJ - 132 NGUYEN HUU THO","ADJ","Bà Rịa Vũng Tàu"],["2268","NG - 132 NGUYEN HUU THO","NG","Bà Rịa Vũng Tàu"],["3270","ADJ - 136 PHAN DINH PHUNG","ADJ","Quảng Ngãi"],["2266","NG - 136 PHAN DINH PHUNG","NG","Quảng Ngãi"],["3268","ADJ - 127 NGUYEN TRAI","ADJ","Bình Dương"],["2264","NG - 127 NGUYEN TRAI","NG","Bình Dương"],["3266","ADJ - 361 HO THI HUONG","ADJ","Đồng Nai"],["2262","NG - 361 HO THI HUONG","NG","Đồng Nai"],["2260","NG - 146 HUNG VUONG","NG","Thừa Thiên Huế"],["1268","SHOP - 61 NGUYEN AN NINH","SHOP","Bình Dương"],["1267","SPA - 61 NGUYEN AN NINH","SPA","Bình Dương"],["1266","SHOP - 160 30 THANG 4","SHOP","Kiên Giang"],["1265","SPA - 160 30 THANG 4","SPA","Kiên Giang"],["1264","SHOP - 212 LE LOI","SHOP","An Giang"],["1263","SPA - 212 LE LOI","SPA","An Giang"],["3264","ADJ - 194 LUONG NGOC QUYEN","ADJ","Thái Nguyên"],["2258","NG - 194 LUONG NGOC QUYEN","NG","Thái Nguyên"],["2256","NG - 277 TRAN HUNG DAO","NG","Phú Yên"],["3262","ADJ - 277 TRAN HUNG DAO","ADJ","Phú Yên"],["3260","ADJ - 200 CACH MANG THANG 8","ADJ","Bình Dương"],["2254","NG - 200 CACH MANG THANG 8","NG","Bình Dương"],["1262","WH - 22 TAN THOI NHAT KT6","WH","Hồ Chí Minh"],["1261","WH - 22 TAN THOI NHAT KT5","WH","Hồ Chí Minh"],["1260","SHOP - 49 PHU LOI","SHOP","Sóc Trăng"],["1259","SPA - 49 PHU LOI","SPA","Sóc Trăng"],["1258","SHOP - 194 LUONG NGOC QUYEN","SHOP","Thái Nguyên"],["1257","SPA - 194 LUONG NGOC QUYEN","SPA","Thái Nguyên"],["1256","SHOP - 277 TRAN HUNG DAO","SHOP","Phú Yên"],["1255","SPA - 277 TRAN HUNG DAO","SPA","Phú Yên"],["1252","SHOP - 329 HOANG DIEU","SHOP","Đà Nẵng"],["1251","WH - 329 HOANG DIEU","WH","Đà Nẵng"],["1254","SHOP - 200 CACH MANG THANG 8","SHOP","Bình Dương"],["1253","SPA - 200 CACH MANG THANG 8","SPA","Bình Dương"],["1250","SHOP - 132 NGUYEN HUU THO","SHOP","Bà Rịa Vũng Tàu"],["1249","SPA - 132 NGUYEN HUU THO","SPA","Bà Rịa Vũng Tàu"],["1248","SHOP - 136 PHAN DINH PHUNG","SHOP","Quảng Ngãi"],["1247","SPA - 136 PHAN DINH PHUNG","SPA","Quảng Ngãi"],["1246","SHOP - 122 TRAN HUNG DAO","SHOP","Bắc Ninh"],["1245","SPA - 122 TRAN HUNG DAO","SPA","Bắc Ninh"],["1244","SHOP - 127 NGUYEN TRAI","SHOP","Bình Dương"],["1243","SPA - 127 NGUYEN TRAI","SPA","Bình Dương"],["2252","NG - 562 THONG NHAT","NG","Ninh Thuận"],["2250","NG - 34 DT 746","NG","Bình Dương"],["3258","ADJ - 562 THONG NHAT","ADJ","Ninh Thuận"],["3256","ADJ - 34 DT 746","ADJ","Bình Dương"],["1232","CS - 694 AU CO","CS","Hồ Chí Minh"],["3254","ADJ - 304 THONG NHAT","ADJ","Hồ Chí Minh"],["3252","ADJ - 363 TO NGOC VAN","ADJ","Hồ Chí Minh"],["2248","NG - 304 THONG NHAT","NG","Hồ Chí Minh"],["2246","NG - 363 TO NGOC VAN","NG","Hồ Chí Minh"],["1242","SHOP - 361 HO THI HUONG","SHOP","Đồng Nai"],["1241","SPA - 361 HO THI HUONG","SPA","Đồng Nai"],["1240","SHOP - 34 DT 746","SHOP","Bình Dương"],["1239","SPA - 34 DT 746","SPA","Bình Dương"],["1238","SHOP - 562 THONG NHAT","SHOP","Ninh Thuận"],["1237","SPA - 562 THONG NHAT","SPA","Ninh Thuận"],["2244","NG - 953 HA HUY GIAP","NG","Hồ Chí Minh"],["2242","NG - 726 HUYNH TAN PHAT","NG","Hồ Chí Minh"],["3250","ADJ - 726 HUYNH TAN PHAT","ADJ","Hồ Chí Minh"],["2240","NG - 63 LE HONG PHONG","NG","Lâm Đồng"],["3246","ADJ - 63 LE HONG PHONG","ADJ","Lâm Đồng"],["3244","ADJ - 146 HUNG VUONG","ADJ","Thừa Thiên Huế"],["2238","NG - 1207 NGUYEN DUY TRINH","NG","Hồ Chí Minh"],["1235","SHOP - 363 TO NGOC VAN","SHOP","Hồ Chí Minh"],["1234","SHOP - 726 HUYNH TAN PHAT","SHOP","Hồ Chí Minh"],["1230","SHOP - 304 THONG NHAT","SHOP","Hồ Chí Minh"],["1226","SHOP - 146 HUNG VUONG","SHOP","Thừa Thiên Huế"],["1224","SHOP - 953 HA HUY GIAP","SHOP","Hồ Chí Minh"],["1222","SHOP - 63 LE HONG PHONG","SHOP","Lâm Đồng"],["1216","SHOP - 68 BUI VAN HOA","SHOP","Đồng Nai"],["1210","SHOP - 58 HUNG VUONG","SHOP","Cần Thơ"],["1208","SHOP - 392 NGUYEN VAN QUA","SHOP","Hồ Chí Minh"],["1206","SHOP - 182 TRAN HUNG DAO","SHOP","Cần Thơ"],["1202","SHOP - 182 THACH LAM","SHOP","Hồ Chí Minh"],["1200","SHOP - 588 LUY BAN BICH","SHOP","Hồ Chí Minh"],["1192","SHOP - 246 DUONG BA TRAC","SHOP","Hồ Chí Minh"],["1190","SHOP - 350 TAN SON NHI","SHOP","Hồ Chí Minh"],["1188","SHOP - 517 PHU LOI","SHOP","Bình Dương"],["1186","SHOP - 40 BACH MAI","SHOP","Hà Nội"],["1184","SHOP - 4 30 THANG 4","SHOP","Bình Dương"],["1182","SHOP - 594 NGUYEN VAN CU","SHOP","Hà Nội"],["1176","SHOP - 313 PHAN HUY ICH","SHOP","Hồ Chí Minh"],["1174","SHOP - 219 NGUYEN THI THAP","SHOP","Hồ Chí Minh"],["1172","SHOP - 1207 NGUYEN DUY TRINH","SHOP","Hồ Chí Minh"],["1170","SHOP - 1134 KHA VAN CAN","SHOP","Hồ Chí Minh"],["1168","SHOP - 25 NGUYEN TRAI","SHOP","Cần Thơ"],["1166","SHOP - 112 TRAN NAO","SHOP","Hồ Chí Minh"],["1164","SHOP - 137 NGUYEN TRAI","SHOP","Thanh Hóa"],["1162","SHOP - 232 PHAN BOI CHAU","SHOP","Bình Định"],["1160","SHOP - 39 NGUYEN VAN TANG","SHOP","Hồ Chí Minh"],["1158","SHOP - 513 PHU RIENG DO","SHOP","Bình Phước"],["1156","SHOP - 217 NGUYEN VAN CU","SHOP","Nghệ An"],["1154","SHOP - 723 CACH MANG THANG TAM","SHOP","Hồ Chí Minh"],["1152","SHOP - 113 LUONG KHANH THIEN","SHOP","Hải Phòng"],["1150","SHOP - 224 LE VAN VIET","SHOP","Hồ Chí Minh"],["1148","SHOP - 30 PHAN DINH PHUNG","SHOP","Gia Lai"],["1146","SHOP - 7 TINH LO 43","SHOP","Bình Dương"],["1144","SHOP - 31 PHO QUANG","SHOP","Hồ Chí Minh"],["1138","SHOP - 12 NGUYEN DINH CHIEU","SHOP","Long An"],["1124","SHOP - 401 TRAN HUNG DAO","SHOP","Bình Thuận"],["1122","SHOP - 58 LY THANH TON","SHOP","Khánh Hòa"],["1120","SHOP - 76 BA TRIEU","SHOP","Thừa Thiên Huế"],["1118","SHOP - 75 DONG KHOI","SHOP","Bến Tre"],["1116","SHOP - 38 PHAM THAI BUONG","SHOP","Trà Vinh"],["1114","SHOP - 96 YJUT","SHOP","Đắk Lắk"],["1112","SHOP - 296 LANH BINH THANG","SHOP","Hồ Chí Minh"],["1110","SHOP - 393 LE DUAN","SHOP","Đà Nẵng"],["1108","SHOP - 276 XO VIET NGHE TINH","SHOP","Hồ Chí Minh"],["2007","NG - 94 LE VAN VIET","NG","Hồ Chí Minh"],["1204","SHOP - 22 TAN THOI NHAT","SHOP","Hồ Chí Minh"],["1027","SPA - RETURN","NGANHHANG","Hồ Chí Minh"],["3242","ADJ - 58 HUNG VUONG","ADJ","Cần Thơ"],["3240","ADJ - 182 TRAN HUNG DAO","ADJ","Cần Thơ"],["3238","ADJ - 953 HA HUY GIAP","ADJ","Hồ Chí Minh"],["3236","1ADJ - 82 TRAN HUNG DAO","ADJ","Đồng Nai"],["3234","ADJ - 68 BUI VAN HOA","ADJ","Đồng Nai"],["3232","ADJ - 392 NGUYEN VAN QUA","ADJ","Hồ Chí Minh"],["3230","ADJ - 22 TAN THOI NHAT","ADJ","Hồ Chí Minh"],["3228","ADJ - 588 LUY BAN BICH","ADJ","Hồ Chí Minh"],["3226","ADJ - 182 THACH LAM","ADJ","Hồ Chí Minh"],["3224","ADJ - 246 DUONG BA TRAC","ADJ","Hồ Chí Minh"],["3222","ADJ - 350 TAN SON NHI","ADJ","Hồ Chí Minh"],["3220","ADJ - 517 PHU LOI","ADJ","Bình Dương"],["3218","ADJ - 4 30 THANG 4","ADJ","Bình Dương"],["3216","ADJ - 1207 NGUYEN DUY TRINH","ADJ","Hồ Chí Minh"],["3214","ADJ - 594 NGUYEN VAN CU","ADJ","Hà Nội"],["3213","ADJ - 40 BACH MAI","ADJ","Hà Nội"],["3212","ADJ - 219 NGUYEN THI THAP","ADJ","Hồ Chí Minh"],["3210","ADJ - 1134 KHA VAN CAN","ADJ","Hồ Chí Minh"],["3208","ADJ - 25 NGUYEN TRAI","ADJ","Cần Thơ"],["3206","ADJ - 313 PHAN HUY ICH","ADJ","Hồ Chí Minh"],["3204","ADJ - 112 TRAN NAO","ADJ","Hồ Chí Minh"],["3202","ADJ - 137 NGUYEN TRAI","ADJ","Thanh Hóa"],["3200","ADJ - 513 PHU RIENG DO","ADJ","Bình Phước"],["3198","ADJ - 39 NGUYEN VAN TANG","ADJ","Hồ Chí Minh"],["3196","ADJ - 30 PHAN DINH PHUNG","ADJ","Gia Lai"],["3194","ADJ - 232 PHAN BOI CHAU","ADJ","Bình Định"],["3192","ADJ - 217 NGUYEN VAN CU","ADJ","Nghệ An"],["3190","ADJ - 723 CACH MANG THANG TAM","ADJ","Hồ Chí Minh"],["3188","ADJ - 113 LUONG KHANH THIEN","ADJ","Hải Phòng"],["3186","ADJ - 499 CACH MANG THANG TAM","ADJ","Tây Ninh"],["3184","ADJ - 31 PHO QUANG","ADJ","Hồ Chí Minh"],["3182","ADJ - 197 TRAN HUNG DAO","ADJ","Cà Mau"],["3180","ADJ - 224 LE VAN VIET","ADJ","Hồ Chí Minh"],["3178","ADJ - 7 TINH LO 43","ADJ","Bình Dương"],["3176","ADJ - 261 LE QUANG DINH","ADJ","Hồ Chí Minh"],["3174","ADJ - 168 TRUNG NU VUONG","ADJ","Vĩnh Long"],["3138","ADJ - 12 NGUYEN DINH CHIEU","ADJ","Long An"],["3130","ADJ - 1 HAI BA TRUNG","ADJ","Lâm Đồng"],["3128","ADJ - 238 TRAN PHU","ADJ","Bạc Liêu"],["3126","ADJ - 96 NGUYEN HUE","ADJ","Đồng Tháp"],["3124","ADJ - 401 TRAN HUNG DAO","ADJ","Bình Thuận"],["3122","ADJ - 58 LY THANH TON","ADJ","Khánh Hòa"],["3120","ADJ - 76 BA TRIEU","ADJ","Thừa Thiên Huế"],["3118","ADJ - 75 DONG KHOI","ADJ","Bến Tre"],["3116","ADJ - 38 PHAM THAI BUONG","ADJ","Trà Vinh"],["3114","ADJ - 96 YJUT","ADJ","Đắk Lắk"],["3112","ADJ - 296 LANH BINH THANG","ADJ","Hồ Chí Minh"],["3110","ADJ - 393 LE DUAN","ADJ","Đà Nẵng"],["3108","ADJ - 276 XO VIET NGHE TINH","ADJ","Hồ Chí Minh"],["3106","ADJ - 194 AP BAC","ADJ","Tiền Giang"],["3104","ADJ - 28 LE TRONG TAN","ADJ","Bình Dương"],["3102","ADJ - 167 NGUYEN XI","ADJ","Hồ Chí Minh"],["3100","ADJ - 407 NGUYEN TRUNG TRUC","ADJ","Kiên Giang"],["3098","ADJ - 582 NGUYEN AI QUOC","ADJ","Đồng Nai"],["3096","ADJ - 136 PHAN TRUNG","ADJ","Đồng Nai"],["3094","ADJ - 11 CACH MANG THANG 8","ADJ","Bình Dương"],["3092","ADJ - 311 TAY THANH","ADJ","Hồ Chí Minh"],["3090","ADJ - 59 QUANG TRUNG","ADJ","Hồ Chí Minh"],["3088","ADJ - 219 YERSIN","ADJ","Bình Dương"],["3086","ADJ - 695 PHAM VAN THUAN","ADJ","Đồng Nai"],["3084","ADJ - 189 30 THANG 4","ADJ","Cần Thơ"],["3082","ADJ-177 177 BA CU","ADJ","Bà Rịa Vũng Tàu"],["3080","ADJ - 202 NGUYEN AN NINH","ADJ","Bình Dương"],["3078","ADJ - 402 LE DUC THO","ADJ","Hồ Chí Minh"],["3076","ADJ - 694 AU CO","ADJ","Hồ Chí Minh"],["3074","ADJ - 133 HIEP BINH","ADJ","Hồ Chí Minh"],["3073","ADJ - 1395 TRAN HUNG DAO","ADJ","An Giang"],["3072","ADJ - 1519 PHAM VAN THUAN","ADJ","Đồng Nai"],["3070","ADJ - 1261 PHAM HUNG","ADJ","Hồ Chí Minh"],["3068","ADJ - 420 HUYNH TAN PHAT","ADJ","Hồ Chí Minh"],["3066","ADJ - 36 PHAN VAN HON","ADJ","Hồ Chí Minh"],["3064","ADJ - 36 NGUYEN ANH THU","ADJ","Hồ Chí Minh"],["3062","ADJ - 631 TINH LO 10","ADJ","Hồ Chí Minh"],["3060","ADJ - 256 DO XUAN HOP","ADJ","Hồ Chí Minh"],["3058","ADJ - 56 NGUYEN THI TU","ADJ","Hồ Chí Minh"],["3056","ADJ - A30 QUOC LO 50","ADJ","Hồ Chí Minh"],["3054","ADJ - 28 PHAN HUY ICH","ADJ","Hồ Chí Minh"],["3052","ADJ - 109 NGUYEN DUY TRINH","ADJ","Hồ Chí Minh"],["3050","ADJ - 220 TAN HUONG","ADJ","Hồ Chí Minh"],["3048","ADJ - 50 PHAM VAN CHIEU","ADJ","Hồ Chí Minh"],["3046","ADJ - 169 THAI HA","ADJ","Hà Nội"],["3044","ADJ - 223 KHANH HOI","ADJ","Hồ Chí Minh"],["3042","ADJ - 94 HAU GIANG","ADJ","Hồ Chí Minh"],["3040","ADJ - 182 CAU GIAY","ADJ","Hà Nội"],["3038","ADJ - 15 VO VAN NGAN","ADJ","Hồ Chí Minh"],["3036","ADJ - 48 LE VAN SY","ADJ","Hồ Chí Minh"],["3034","ADJ - 81 HO TUNG MAU","ADJ","Hồ Chí Minh"],["3032","ADJ - 143 NGUYEN TRAI","ADJ","Hồ Chí Minh"],["3028","ADJ - 104 LE TRONG TAN","ADJ","Hồ Chí Minh"],["3024","ADJ - 304 LE VAN QUOI","ADJ","Hồ Chí Minh"],["3022","ADJ - 6 NGUYEN ANH THU","ADJ","Hồ Chí Minh"],["3020","ADJ - 447 PHAN VAN TRI","ADJ","Hồ Chí Minh"],["3018","ADJ - 468 NGUYEN THI THAP","ADJ","Hồ Chí Minh"],["3016","ADJ - 657 QUANG TRUNG","ADJ","Hồ Chí Minh"],["3014","ADJ - 119 NGUYEN GIA TRI","ADJ","Hồ Chí Minh"],["3009","ADJ - 94 LE VAN VIET","ADJ","Hồ Chí Minh"],["3007","ADJ - 176 PHAN DANG LUU","ADJ","Hồ Chí Minh"],["3005","ADJ - 555 3 THANG 2","ADJ","Hồ Chí Minh"],["3001","ADJ - 71 HOANG HOA THAM","ADJ","Hồ Chí Minh"],["2236","NG - HA HUY GIAP","NG","Cần Thơ"],["2234","NG - 58 HUNG VUONG","NG","Cần Thơ"],["2232","NG - 182 TRAN HUNG DAO","NG","Cần Thơ"],["2230","NG - 68 BUI VAN HOA","NG","Đồng Nai"],["2228","NG - 392 NGUYEN VAN QUA","NG","Hồ Chí Minh"],["2226","NG - 22 TAN THOI NHAT","NG","Hồ Chí Minh"],["2224","NG - 588 LUY BAN BICH","NG","Hồ Chí Minh"],["2223","NG - 182 THACH LAM","NG","Hồ Chí Minh"],["2222","NG - 246 DUONG BA TRAC","NG","Hồ Chí Minh"],["2220","NG - 350 TAN SON NHI","NG","Hồ Chí Minh"],["2218","NG - 517 PHU LOI","NG","Bình Dương"],["2216","NG - 4 30 THANG 4","NG","Bình Dương"],["2214","NG - 594 NGUYEN VAN CU DEL","NG","Hà Nội"],["2212","NG - 594 NGUYEN VAN CU","NG","Hà Nội"],["2210","NG - 40 BACH MAI","NG","Hà Nội"],["2208","NG - 219 NGUYEN THI THAP","NG","Hồ Chí Minh"],["2206","NG - 1134 KHA VAN CAN","NG","Hồ Chí Minh"],["2204","NG - 25 NGUYEN TRAI","NG","Cần Thơ"],["2202","NG - 313 PHAN HUY ICH","NG","Hồ Chí Minh"],["2200","NG - 112 TRAN NAO","NG","Hồ Chí Minh"],["2198","NG - 137 NGUYEN TRAI","NG","Thanh Hóa"],["2196","NG - 7 TINH LO 43","NG","Bình Dương"],["2194","NG - 513 PHU RIENG DO","NG","Bình Phước"],["2192","NG - 39 NGUYEN VAN TANG","NG","Hồ Chí Minh"],["2190","NG - 30 PHAN DINH PHUNG","NG","Gia Lai"],["2188","NG - 232 PHAN BOI CHAU","NG","Bình Định"],["2186","NG - 224 LE VAN VIET","NG","Hồ Chí Minh"],["2184","NG - 217 NGUYEN VAN CU","NG","Nghệ An"],["2182","NG - 31 PHO QUANG","NG","Hồ Chí Minh"],["2180","NG - 723 CACH MANG THANG TAM","NG","Hồ Chí Minh"],["2178","NG - 113 LUONG KHANH THIEN","NG","Hải Phòng"],["2176","NG - 499 CACH MANG THANG TAM","NG","Tây Ninh"],["2175","NG - 197 TRAN HUNG DAO","NG","Cà Mau"],["2174","NG - 168 TRUNG NU VUONG","NG","Vĩnh Long"],["2138","NG - 12 NGUYEN DINH CHIEU","NG","Long An"],["2104","NG - 28 LE TRONG TAN","NG","Bình Dương"],["2088","MT - 1 HAI BA TRUNG","MT","Lâm Đồng"],["2087","MT - SPA - 220 TAN HUONG","MT","Hồ Chí Minh"],["2086","NG - 402 LE DUC THO","NG","Hồ Chí Minh"],["2083","MT - SPA - 393 LE DUAN","MT","Đà Nẵng"],["2082","MT - SPA - 182 CAU GIAY","MT","Hà Nội"],["2081","MT - SPA - 219 YERSIN","MT","Bình Dương"],["2080","MT - SPA - 657 QUANG TRUNG","MT","Hồ Chí Minh"],["2079","MT - SPA - 6 NGUYEN ANH THU","MT","Hồ Chí Minh"],["2078","MT - SPA - 189 30 THANG 4","MT","Cần Thơ"],["2077","MT - SPA - 119 NGUYEN GIA TRI","MT","Hồ Chí Minh"],["2076","MT - SPA - 94 LE VAN VIET","MT","Hồ Chí Minh"],["2075","NG - 261 LE QUANG DINH","NG","Hồ Chí Minh"],["2073","NG - 1395 TRAN HUNG DAO","NG","An Giang"],["2072","NG - 1 HAI BA TRUNG","NG","Lâm Đồng"],["2071","NG - 238 TRAN PHU","NG","Bạc Liêu"],["2070","NG - 96 NGUYEN HUE","NG","Đồng Tháp"],["2069","NG - 401 TRAN HUNG DAO","NG","Bình Thuận"],["2068","NG - 58 LY THANH TON","NG","Khánh Hòa"],["2067","NG - 76 BA TRIEU","NG","Thừa Thiên Huế"],["2066","NG - 75 DONG KHOI","NG","Bến Tre"],["2065","NG - 38 PHAM THAI BUONG","NG","Trà Vinh"],["2064","NG - 96 YJUT","NG","Đắk Lắk"],["2063","NG - 296 LANH BINH THANG","NG","Hồ Chí Minh"],["2062","NG - 393 LE DUAN","NG","Đà Nẵng"],["2061","NG - 276 XO VIET NGHE TINH","NG","Hồ Chí Minh"],["2060","NG - 194 AP BAC","NG","Tiền Giang"],["2059","NG - 167 NGUYEN XI","NG","Hồ Chí Minh"],["2058","NG - 407 NGUYEN TRUNG TRUC","NG","Kiên Giang"],["2057","NG - 582 NGUYEN AI QUOC","NG","Đồng Nai"],["2056","NG - 136 PHAN TRUNG","NG","Đồng Nai"],["2055","NG - 11 CACH MANG THANG 8","NG","Bình Dương"],["2053","NG - 59 QUANG TRUNG","NG","Hồ Chí Minh"],["2052","NG - 219 YERSIN","NG","Bình Dương"],["2051","MT - SPA - 468 NGUYEN THI THAP","MT","Hồ Chí Minh"],["2050","MT - SPA - 143 NGUYEN TRAI","MT","Hồ Chí Minh"],["2049","MT - SPA - 177 BACU - VT","MT","Bà Rịa Vũng Tàu"],["2048","NG - 695 PHAM VAN THUAN","NG","Đồng Nai"],["2047","NG - 311 TAY THANH","NG","Hồ Chí Minh"],["2046","NGANH HANG - 694 AU CO","NGANHHANG","Hồ Chí Minh"],["2045","MARKETING - 694 AU CO","MK","Hồ Chí Minh"],["2044","MT - SPA - 1519 PHAM VAN THUAN","MT","Đồng Nai"],["2043","NG - 189 30 THANG 4","NG","Cần Thơ"],["2042","NG - 177 BA CU","NG","Bà Rịa Vũng Tàu"],["2041","NG - 202 NGUYEN AN NINH","NG","Bình Dương"],["2040","MT - SPA - 176 PHAN DANG LUU","MT","Hồ Chí Minh"],["2039","MT - SPA - 71 HOANG HOA THAM","MT","Hồ Chí Minh"],["2038","NG - 694 AU CO","NG","Hồ Chí Minh"],["2037","NG - 133 HIEP BINH","NG","Hồ Chí Minh"],["2036","NG - 1519 PHAM VAN THUAN","NG","Đồng Nai"],["2035","NG - 1261 PHAM HUNG","NG","Hồ Chí Minh"],["2034","NG - 420 HUYNH TAN PHAT","NG","Hồ Chí Minh"],["2033","NG - 36 PHAN VAN HON","NG","Hồ Chí Minh"],["2032","NG - 36 NGUYEN ANH THU","NG","Hồ Chí Minh"],["2031","NG - 631 TINH LO 10","NG","Hồ Chí Minh"],["2030","NG - 256 DO XUAN HOP","NG","Hồ Chí Minh"],["2029","NG - 56 NGUYEN THI TU","NG","Hồ Chí Minh"],["2028","NG - A30 QUOC LO 50","NG","Hồ Chí Minh"],["2027","MK - 555 3 THANG 2","MK","Hồ Chí Minh"],["2026","NG - 28 PHAN HUY ICH","NG","Hồ Chí Minh"],["2025","NG - 109 NGUYEN DUY TRINH","NG","Hồ Chí Minh"],["2024","NG - 220 TAN HUONG","NG","Hồ Chí Minh"],["2023","NG - 50 PHAM VAN CHIEU","NG","Hồ Chí Minh"],["2022","NG - 169 THAI HA","NG","Hà Nội"],["2021","NG - 223 KHANH HOI","NG","Hồ Chí Minh"],["2020","NG - 94 HAU GIANG","NG","Hồ Chí Minh"],["2019","NG - 182 CAU GIAY","NG","Hà Nội"],["2018","NG - 15 VO VAN NGAN","NG","Hồ Chí Minh"],["2017","NG - 48 LE VAN SY","NG","Hồ Chí Minh"],["2016","NG - 81 HO TUNG MAU","NG","Hồ Chí Minh"],["2015","NG - 143 NGUYEN TRAI","NG","Hồ Chí Minh"],["2014","NG - 104 LE TRONG TAN","NG","Hồ Chí Minh"],["2013","NG - 304 LE VAN QUOI","NG","Hồ Chí Minh"],["2012","NG - 6 NGUYEN ANH THU","NG","Hồ Chí Minh"],["2011","NG - 447 PHAN VAN TRI","NG","Hồ Chí Minh"],["2010","NG - 468 NGUYEN THI THAP","NG","Hồ Chí Minh"],["2009","NG - 657 QUANG TRUNG","NG","Hồ Chí Minh"],["2008","NG - 119 NGUYEN GIA TRI","NG","Hồ Chí Minh"],["2006","NG - 176 PHAN DANG LUU","NG","Hồ Chí Minh"],["2005","NG - 555 3 THANG 2","NG","Hồ Chí Minh"],["2004","NG - 71 HOANG HOA THAM","NG","Hồ Chí Minh"],["2003","MT - SPA - 555 3 THANG 2","MT","Hồ Chí Minh"],["2002","SHOP - RETURN - FLOOR 4 - 555 3 THANG 2","NGANHHANG","Hồ Chí Minh"],["2001","STOCK TEST - 71 HOANG HOA THAM","OTHER","Hồ Chí Minh"],["1236","SPA - 363 TO NGOC VAN","SPA","Hồ Chí Minh"],["1233","SPA - 726 HUYNH TAN PHAT","SPA","Hồ Chí Minh"],["1231","WH - 76 BA TRIEU KT","WH","Thừa Thiên Huế"],["1229","SPA - 304 THONG NHAT","SPA","Hồ Chí Minh"],["1228","SUPPLYCHAIN - 22 TAN THOI NHAT","NGANHHANG","Hồ Chí Minh"],["1227","GIFT - 22 TAN THOI NHAT","GIFT","Hồ Chí Minh"],["1225","WH - 146 HUNG VUONG KT","WH","Thừa Thiên Huế"],["1223","SPA - 953 HA HUY GIAP","SPA","Hồ Chí Minh"],["1221","SPA - 63 LE HONG PHONG","SPA","Lâm Đồng"],["1220","WH - 22 TAN THOI NHAT KT4","WH","Hồ Chí Minh"],["1219","WH - 22 TAN THOI NHAT KT3","WH","Hồ Chí Minh"],["1218","WH - 22 TAN THOI NHAT KT2","WH","Hồ Chí Minh"],["1217","WH - 22 TAN THOI NHAT KT1","WH","Hồ Chí Minh"],["1215","SPA - 68 BUI VAN HOA","SPA","Đồng Nai"],["1213","ACCOUNTING - 311 TAY THANH","OTHER","Hồ Chí Minh"],["1212","TECH - 311 TAY THANH","OTHER","Hồ Chí Minh"],["1211","GENERAL - 311 TAY THANH","OTHER","Hồ Chí Minh"],["1209","KZ - 22 TAN THOI NHAT","KZ","Hồ Chí Minh"],["1207","SPA - 392 NGUYEN VAN QUA","SPA","Hồ Chí Minh"],["1205","SPA - 182 TRAN HUNG DAO","SPA","Cần Thơ"],["1203","WH - 22 TAN THOI NHAT","WH","Hồ Chí Minh"],["1201","SPA - 182 THACH LAM","SPA","Hồ Chí Minh"],["1199","MARKETING - 588 LUY BAN BICH","MK","Hồ Chí Minh"],["1195","RETURN - 313 PHAN HUY ICH","NGANHHANG","Hồ Chí Minh"],["1194","OPERATION - FLOOR 9 - 555 3 THANG 2","OTHER","Hồ Chí Minh"],["1193","GIFT - KHAI TRUONG","GIFT","Hồ Chí Minh"],["1191","SPA - 246 DUONG BA TRAC","SPA","Hồ Chí Minh"],["1189","SPA - 350 TAN SON NHI","SPA","Hồ Chí Minh"],["1187","SPA - 517 PHU LOI","SPA","Bình Dương"],["1185","SPA - 40 BACH MAI","SPA","Hà Nội"],["1183","SPA - 4 30 THANG 4","SPA","Bình Dương"],["1181","SPA - 594 NGUYEN VAN CU","SPA","Hà Nội"],["1180","WH - 313 PHAN HUY ICH","WH","Hồ Chí Minh"],["1179","WH - 313 PHAN HUY ICH KT4","WH","Hồ Chí Minh"],["1178","WH - 313 PHAN HUY ICH KT3","WH","Hồ Chí Minh"],["1177","WH - 313 PHAN HUY ICH KT2","WH","Hồ Chí Minh"],["1175","WH - 313 PHAN HUY ICH KT1","WH","Hồ Chí Minh"],["1173","SPA - 219 NGUYEN THI THAP","SPA","Hồ Chí Minh"],["1171","SPA - 1207 NGUYEN DUY TRINH","SPA","Hồ Chí Minh"],["1169","GIFT - 313 PHAN HUY ICH","GIFT","Hồ Chí Minh"],["1167","WH - 25 NGUYEN TRAI","WH","Cần Thơ"],["1165","SPA - 112 TRAN NAO","SPA","Hồ Chí Minh"],["1163","SPA - 137 NGUYEN TRAI","SPA","Thanh Hóa"],["1161","WH - 232 PHAN BOI CHAU KT","WH","Bình Định"],["1159","SPA - 39 NGUYEN VAN TANG","SPA","Hồ Chí Minh"],["1157","SPA - 513 PHU RIENG DO","SPA","Bình Phước"],["1155","WH - 313 PHAN HUY ICH KT5","WH","Hồ Chí Minh"],["1153","SPA - 723 CACH MANG THANG TAM","SPA","Hồ Chí Minh"],["1151","SPA - 113 LUONG KHANH THIEN","SPA","Hải Phòng"],["1149","SPA - 224 LE VAN VIET","SPA","Hồ Chí Minh"],["1147","SPA - 30 PHAN DINH PHUNG","SPA","Gia Lai"],["1145","SPA - 7 TINH LO 43","SPA","Bình Dương"],["1143","SPA - 31 PHO QUANG","SPA","Hồ Chí Minh"],["1142","SHOP - 197 TRAN HUNG DAO","SHOP","Cà Mau"],["1141","SPA - 197 TRAN HUNG DAO","SPA","Cà Mau"],["1140","SHOP - 499 CACH MANG THANG TAM","SHOP","Tây Ninh"],["1139","SPA - 499 CACH MANG THANG TAM","SPA","Tây Ninh"],["1137","SPA - 12 NGUYEN DINH CHIEU","SPA","Long An"],["1136","SHOP - 261 LE QUANG DINH","SHOP","Hồ Chí Minh"],["1135","SPA - 261 LE QUANG DINH","SPA","Hồ Chí Minh"],["1134","SHOP - 168 TRUNG NU VUONG","SHOP","Vĩnh Long"],["1133","SPA - 168 TRUNG NU VUONG","SPA","Vĩnh Long"],["1132","SHOP - 1395 TRAN HUNG DAO","SHOP","An Giang"],["1131","SPA - 1395 TRAN HUNG DAO","SPA","An Giang"],["1130","SHOP - 1 HAI BA TRUNG","SHOP","Lâm Đồng"],["1129","SPA - 1 HAI BA TRUNG","SPA","Lâm Đồng"],["1128","SHOP - 238 TRAN PHU","SHOP","Bạc Liêu"],["1127","SPA - 238 TRAN PHU","SPA","Bạc Liêu"],["1126","SHOP - 96 NGUYEN HUE","SHOP","Đồng Tháp"],["1125","SPA - 96 NGUYEN HUE","SPA","Đồng Tháp"],["1123","SPA - 401 TRAN HUNG DAO","SPA","Bình Thuận"],["1121","SPA - 58 LY THANH TON","SPA","Khánh Hòa"],["1119","WH - FINISHED GOODS - 130 AP CHANH","WH","Long An"],["1117","SPA - 75 DONG KHOI","SPA","Bến Tre"],["1115","SPA - 38 PHAM THAI BUONG","SPA","Trà Vinh"],["1113","SPA - 96 YJUT","SPA","Đắk Lắk"],["1111","TRAINING - 296 LANH BINH THANG","OTHER","Hồ Chí Minh"],["1109","SPA - 393 LE DUAN","SPA","Đà Nẵng"],["1107","SHOP - EVENT","EVENT","Hồ Chí Minh"],["1106","SHOP - 194 AP BAC","SHOP","Tiền Giang"],["1105","SPA - 194 AP BAC","SPA","Tiền Giang"],["1104","SHOP - 28 LE TRONG TAN","SHOP","Bình Dương"],["1103","SPA - 28 LE TRONG TAN","SPA","Bình Dương"],["1102","SHOP - 167 NGUYEN XI","SHOP","Hồ Chí Minh"],["1101","GIFT - 311 TAY THANH","GIFT","Hồ Chí Minh"],["1100","SHOP - 407 NGUYEN TRUNG TRUC","SHOP","Kiên Giang"],["1099","SPA - 407 NGUYEN TRUNG TRUC","SPA","Kiên Giang"],["1098","SHOP - 582 NGUYEN AI QUOC","SHOP","Đồng Nai"],["1097","SPA - 582 NGUYEN AI QUOC","SPA","Đồng Nai"],["1096","SHOP - 136 PHAN TRUNG","SHOP","Đồng Nai"],["1095","SPA - 136 PHAN TRUNG","SPA","Đồng Nai"],["1094","SHOP - 11 CACH MANG THANG 8","SHOP","Bình Dương"],["1093","SPA - 11 CACH MANG THANG 8","SPA","Bình Dương"],["1092","SHOP - 311 TAY THANH","SHOP","Hồ Chí Minh"],["1091","WH - FLOOR 1 - 311 TAY THANH","WH","Hồ Chí Minh"],["1090","SHOP - 59 QUANG TRUNG","SHOP","Hồ Chí Minh"],["1089","SPA - 59 QUANG TRUNG","SPA","Hồ Chí Minh"],["1088","SHOP - 219 YERSIN","SHOP","Bình Dương"],["1087","SPA - 219 YERSIN","SPA","Bình Dương"],["1086","SHOP - 695 PHAM VAN THUAN","SHOP","Đồng Nai"],["1085","SPA - 695 PHAM VAN THUAN","SPA","Đồng Nai"],["1084","SHOP - 189 30 THANG 4","SHOP","Cần Thơ"],["1083","SPA - 189 30 THANG 4","SPA","Cần Thơ"],["1082","SHOP - 177 BA CU","SHOP","Bà Rịa Vũng Tàu"],["1081","SPA - 177 BA CU","SPA","Bà Rịa Vũng Tàu"],["1080","SHOP - 202 NGUYEN AN NINH","SHOP","Bình Dương"],["1079","WH - 182 CAU GIAY KT2","WH","Hà Nội"],["1078","SHOP - 402 LE DUC THO","SHOP","Hồ Chí Minh"],["1077","WH - 182 CAU GIAY KT1","WH","Hà Nội"],["1076","SHOP - 694 AU CO","SHOP","Hồ Chí Minh"],["1075","SPA - 694 AU CO","SPA","Hồ Chí Minh"],["1074","SHOP - 133 HIEP BINH","SHOP","Hồ Chí Minh"],["1073","SPA - 133 HIEP BINH","SPA","Hồ Chí Minh"],["1072","SHOP - 1519 PHAM VAN THUAN","SHOP","Đồng Nai"],["1071","SPA - 1519 PHAM VAN THUAN","SPA","Đồng Nai"],["1070","SHOP - 1261 PHAM HUNG","SHOP","Hồ Chí Minh"],["1069","WH - FLOOR 1 - 1261 PHAM HUNG","WH","Hồ Chí Minh"],["1068","SHOP - 420 HUYNH TAN PHAT","SHOP","Hồ Chí Minh"],["1067","SPA - 420 HUYNH TAN PHAT","SPA","Hồ Chí Minh"],["1066","SHOP - 36 PHAN VAN HON","SHOP","Hồ Chí Minh"],["1065","WH - FLOOR 1 - 43 TAN HAI - BINH DUONG","WH","Hồ Chí Minh"],["1064","SHOP - 36 NGUYEN ANH THU","SHOP","Hồ Chí Minh"],["1063","WH - 311 TAY THANH KT2","WH","Hồ Chí Minh"],["1062","SHOP - 631 TINH LO 10","SHOP","Hồ Chí Minh"],["1061","SPA - 631 TINH LO 10","SPA","Hồ Chí Minh"],["1060","SHOP - 256 DO XUAN HOP","SHOP","Hồ Chí Minh"],["1059","SPA - 256 DO XUAN HOP","SPA","Hồ Chí Minh"],["1058","SHOP - 56 NGUYEN THI TU","SHOP","Hồ Chí Minh"],["1057","WH - 311 TAY THANH KT1","WH","Hồ Chí Minh"],["1056","SHOP - A30 QUOC LO 50","SHOP","Hồ Chí Minh"],["1055","SPA - A30 QUOC LO 50","SPA","Hồ Chí Minh"],["1054","SHOP - 28 PHAN HUY ICH","SHOP","Hồ Chí Minh"],["1053","WH - 311 TAY THANH KT4","WH","Hồ Chí Minh"],["1052","SHOP - 109 NGUYEN DUY TRINH","SHOP","Hồ Chí Minh"],["1051","WH - CHUYEN KHAU - MTG","WH","Hồ Chí Minh"],["1050","SHOP - 220 TAN HUONG","SHOP","Hồ Chí Minh"],["1049","SPA - 220 TAN HUONG","SPA","Hồ Chí Minh"],["1048","SHOP - 50 PHAM VAN CHIEU","SHOP","Hồ Chí Minh"],["1047","WH - 311 TAY THANH KT3","WH","Hồ Chí Minh"],["1046","SHOP - 169 THAI HA","SHOP","Hà Nội"],["1045","WH - F4 - 182 CAU GIAY","WH","Hà Nội"],["1044","SHOP - 223 KHANH HOI","SHOP","Hồ Chí Minh"],["1043","SPA - 223 KHANH HOI","SPA","Hồ Chí Minh"],["1042","SHOP - 94 HAU GIANG","SHOP","Hồ Chí Minh"],["1041","SPA - 94 HAU GIANG","SPA","Hồ Chí Minh"],["1040","SHOP - 182 CAU GIAY","SHOP","Hà Nội"],["1039","SPA - 182 CAU GIAY","SPA","Hà Nội"],["1038","SHOP - 15 VO VAN NGAN","SHOP","Hồ Chí Minh"],["1037","SPA - 15 VO VAN NGAN","SPA","Hồ Chí Minh"],["1036","SHOP - 48 LE VAN SY","SHOP","Hồ Chí Minh"],["1035","F&A - Legal - 48 LE VAN SY","OTHER","Hồ Chí Minh"],["1034","SHOP - 81 HO TUNG MAU","SHOP","Hồ Chí Minh"],["1033","SPA - 81 HO TUNG MAU","SPA","Hồ Chí Minh"],["1032","SHOP - 143 NGUYEN TRAI","SHOP","Hồ Chí Minh"],["1031","SPA - 143 NGUYEN TRAI","SPA","Hồ Chí Minh"],["1030","GENERAL - 182 CAU GIAY","OTHER","Hà Nội"],["1029","OFFICE - 48 XUAN THUY","OFFICE","Hồ Chí Minh"],["1028","SHOP - 104 LE TRONG TAN","SHOP","Hồ Chí Minh"],["1026","WH - F3 - 182 CAU GIAY KT","WH","Hà Nội"],["1025","WH - FLOOR 1 - 43 TAN HAI","WH","Hồ Chí Minh"],["1024","SHOP - 304 LE VAN QUOI","SHOP","Hồ Chí Minh"],["1023","GENERAL - 170 QUOC LO 1A","OTHER","Hồ Chí Minh"],["1022","SHOP - 6 NGUYEN ANH THU","SHOP","Hồ Chí Minh"],["1021","SPA - 6 NGUYEN ANH THU","SPA","Hồ Chí Minh"],["1020","SHOP - 447 PHAN VAN TRI","SHOP","Hồ Chí Minh"],["1019","SPA - 447 PHAN VAN TRI","SPA","Hồ Chí Minh"],["1018","SHOP - 468 NGUYEN THI THAP","SHOP","Hồ Chí Minh"],["1017","SPA - 468 NGUYEN THI THAP","SPA","Hồ Chí Minh"],["1016","SHOP - 657 QUANG TRUNG","SHOP","Hồ Chí Minh"],["1015","SPA - 657 QUANG TRUNG","SPA","Hồ Chí Minh"],["1014","SHOP - 119 NGUYEN GIA TRI","SHOP","Hồ Chí Minh"],["1013","SPA - 119 NGUYEN GIA TRI","SPA","Hồ Chí Minh"],["1012","SPA - 176 PHAN DANG LUU","SPA","Hồ Chí Minh"],["1011","SPA - 71 HOANG HOA THAM","SPA","Hồ Chí Minh"],["1010","SPA - 94 LE VAN VIET","SPA","Hồ Chí Minh"],["1009","SHOP - 94 LE VAN VIET","SHOP","Hồ Chí Minh"],["1008","SPA - 555 3 THANG 2","SPA","Hồ Chí Minh"],["1007","SHOP - 176 PHAN DANG LUU","SHOP","Hồ Chí Minh"],["1006","SYSTEM - FLOOR 4 - 555 3 THANG 2","OTHER","Hồ Chí Minh"],["1005","SHOP - 555 3 THANG 2","SHOP","Hồ Chí Minh"],["1004","STOCK - 43 TAN HAI","WH","Hồ Chí Minh"],["1003","STOCK-TRANSHIPMENT","WH","Hồ Chí Minh"],["1002","SPA - GENERAL","SPA","Hồ Chí Minh"],["1001","SHOP - 71 HOANG HOA THAM","SHOP","Hồ Chí Minh"]];
+  var SHEET3_SKU_TYPE = [["SKU type","Value"],["SKU","1"],["SKU factory","2"]];
+
+  /* ---------------- state ---------------- */
+  var EMPTY_LISTS = function(){
+    return {
+      Vai:     { chua_kiem: [], da_kiem_cu: [], da_kiem: [] },
+      PhuLieu: { chua_kiem: [], da_kiem_cu: [], da_kiem: [] }
+    };
+  };
+  var state = {
+    warehouse: "MTG",
+    category: "Vai",
+    status: "chua_kiem",
+    search: "",
+    sortKey: "sku",
+    sortDir: 1,
+    lists: { MTG: EMPTY_LISTS(), GARMENT: EMPTY_LISTS() },
+    loaded: false
+  };
+
+  /* ---------------- helpers ---------------- */
+  function normalize(str){
+    return (str || "").toString().toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function extractSkuFromPriority(priority){
+    var m = /^#(\d+)\s*-\s*(.*)$/.exec(priority || "");
+    return m ? m[1] : null;
+  }
+
+  function buildPlannedSkus(countRows){
+    // Dùng cho WMS export: bất kỳ SKU nào có trong COUNT_RESULT = đã lên kế hoạch
+    var planned = {};
+    countRows.forEach(function(r){
+      var sku = extractSkuFromPriority(r["Priority"]);
+      if (!sku) return;
+      planned[sku] = true;
+    });
+    return planned;
+  }
+
+  function buildSkuHistory(countRows){
+    // Trả về {sku: latestDate} chỉ tính APPROVED/VERIFIED (kết quả kiểm thực sự)
+    var hist = {};
+    countRows.forEach(function(r){
+      var action = r["Action"];
+      if (action !== "APPROVED" && action !== "VERIFIED") return;
+      var sku = extractSkuFromPriority(r["Priority"]);
+      if (!sku) return;
+      var pd = r["Plan date"] || r["Updated At"] || "";
+      if (!pd) return;
+      var d = new Date(pd);
+      if (isNaN(d.getTime())) return;
+      if (!hist[sku] || d > hist[sku]) hist[sku] = d;
+    });
+    return hist;
+  }
+
+  function buildGroupedLists(stockRows, skuHistory){
+    var TODAY = Date.now();
+    var MS30 = 30 * 24 * 60 * 60 * 1000;
+    var buckets = {
+      Vai:     { chua_kiem: {}, da_kiem_cu: {}, da_kiem: {} },
+      PhuLieu: { chua_kiem: {}, da_kiem_cu: {}, da_kiem: {} }
+    };
+    stockRows.forEach(function(r){
+      var sku = r["SKU"]; if (!sku) return; sku = String(sku);
+      var inbin = Number(r["InbinQuantity"]) || 0; if (inbin <= 0) return;
+      var cat = CAT_MAP[r["CategoryName"]]; if (!cat) return;
+      var statusKey;
+      if (!skuHistory[sku]){
+        statusKey = "chua_kiem";
+      } else {
+        statusKey = (TODAY - skuHistory[sku].getTime()) > MS30 ? "da_kiem_cu" : "da_kiem";
+      }
+      var bucket = buckets[cat][statusKey];
+      if (!bucket[sku]) bucket[sku] = { sku: sku, name: r["ProductName"] || "", locations: [] };
+      var loc = r["LocationDescription"];
+      if (loc && bucket[sku].locations.indexOf(loc) === -1) bucket[sku].locations.push(loc);
+    });
+    function toArr(obj){ return Object.keys(obj).map(function(k){ return obj[k]; }); }
+    return {
+      Vai:     { chua_kiem: toArr(buckets.Vai.chua_kiem),     da_kiem_cu: toArr(buckets.Vai.da_kiem_cu),     da_kiem: toArr(buckets.Vai.da_kiem) },
+      PhuLieu: { chua_kiem: toArr(buckets.PhuLieu.chua_kiem), da_kiem_cu: toArr(buckets.PhuLieu.da_kiem_cu), da_kiem: toArr(buckets.PhuLieu.da_kiem) }
+    };
+  }
+
+  function processAll(countJson, mastigeJson, garmentJson){
+    var countRows = countJson.data || [];
+    var skuHistory  = buildSkuHistory(countRows);
+    var plannedSkus = buildPlannedSkus(countRows);  // cho WMS export
+    state.lists.MTG     = buildGroupedLists(mastigeJson.data || [], skuHistory);
+    state.lists.GARMENT = buildGroupedLists(garmentJson.data || [], skuHistory);
+    state._plannedSkus  = plannedSkus;  // lưu riêng cho WMS export
+    state.loaded = true;
+    document.getElementById("lastUpdated").textContent =
+      "Cập nhật: " + new Date().toLocaleTimeString("vi-VN");
+    render();
+  }
+
+  /* ---------------- fetching ---------------- */
+  function fetchJson(url){
+    return fetch(url, { method: "GET" }).then(function(res){
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    });
+  }
+
+  function loadAll(){
+    setTableState("loading");
+    Promise.all([
+      fetchJson(URLS.COUNT),
+      fetchJson(URLS.MASTIGE),
+      fetchJson(URLS.GARMENT)
+    ]).then(function(results){
+      processAll(results[0], results[1], results[2]);
+    }).catch(function(err){
+      setTableState("error", err.message || String(err));
+    });
+  }
+
+  function setTableState(kind, message){
+    var area = document.getElementById("tableArea");
+    if (kind === "loading"){
+      area.innerHTML = '<div class="loading-state"><div class="spin-big"></div>Đang tải dữ liệu từ Google Sheet...</div>';
+    } else if (kind === "error"){
+      area.innerHTML =
+        '<div class="error-state">Không tải được dữ liệu tự động (' + escapeHtml(message || "lỗi không xác định") +
+        ').<br>Có thể do CORS chặn truy cập trực tiếp từ trình duyệt — dùng ô dán dữ liệu JSON thủ công bên dưới bảng.' +
+        '<br><button class="icon-btn primary" id="retryBtn" type="button" style="margin-top:14px;">Thử lại</button></div>';
+      var retry = document.getElementById("retryBtn");
+      if (retry) retry.addEventListener("click", loadAll);
+    }
+  }
+
+  /* ---------------- rendering ---------------- */
+  function escapeHtml(s){
+    return (s || "").toString()
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function currentRows(){
+    var rows = (state.lists[state.warehouse][state.category] || {})[state.status] || [];
+    var q = normalize(state.search);
+    if (q){
+      rows = rows.filter(function(r){
+        return normalize(r.sku).indexOf(q) !== -1 || normalize(r.name).indexOf(q) !== -1;
+      });
+    }
+    var key = state.sortKey, dir = state.sortDir;
+    rows = rows.slice().sort(function(a,b){
+      var av, bv;
+      if (key === "loc"){ av = a.locations.length; bv = b.locations.length; }
+      else if (key === "name"){ av = normalize(a.name); bv = normalize(b.name); }
+      else { av = a.sku; bv = b.sku; }
+      if (av < bv) return -1*dir;
+      if (av > bv) return 1*dir;
+      return 0;
+    });
+    return rows;
+  }
+
+  function render(){
+    if (!state.loaded) return;
+    renderStats();
+    renderTable(currentRows());
+  }
+
+  function setStatus(s){
+    state.status = s;
+    document.querySelectorAll("#statusTabs .tab-btn").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-status") === s);
+    });
+    var cardMap = { chua_kiem: "statCardChua", da_kiem_cu: "statCardCu", da_kiem: "statCardOk" };
+    ["statCardChua","statCardCu","statCardOk"].forEach(function(id){
+      document.getElementById(id).style.outline = "";
+    });
+    var active = document.getElementById(cardMap[s]);
+    if (active) active.style.outline = "2px solid var(--green-light)";
+    render();
+  }
+  // expose globally so onclick in HTML works
+  window.setStatus = setStatus;
+
+  function renderStats(){
+    var cat = state.lists[state.warehouse][state.category] || {};
+    document.getElementById("statChuaKiem").textContent = (cat.chua_kiem  || []).length.toLocaleString("vi-VN");
+    document.getElementById("statDaKiemCu").textContent = (cat.da_kiem_cu || []).length.toLocaleString("vi-VN");
+    document.getElementById("statDaKiem").textContent   = (cat.da_kiem    || []).length.toLocaleString("vi-VN");
+  }
+
+  function arrowFor(key){
+    if (state.sortKey !== key) return "";
+    return state.sortDir === 1 ? "▲" : "▼";
+  }
+
+  function renderTable(rows){
+    var area = document.getElementById("tableArea");
+    if (rows.length === 0){
+      area.innerHTML = '<div class="empty-state">Không có SKU nào khớp — mọi thứ đã được kiểm kê, hoặc thử từ khóa khác.</div>';
+      return;
+    }
+    var html = '<div class="table-scroll"><table><thead><tr>' +
+      '<th data-key="sku" style="width:140px;">SKU <span class="sort-arrow">' + arrowFor("sku") + '</span></th>' +
+      '<th data-key="name">Tên sản phẩm <span class="sort-arrow">' + arrowFor("name") + '</span></th>' +
+      '<th data-key="loc" style="width:340px;">Vị trí <span class="sort-arrow">' + arrowFor("loc") + '</span></th>' +
+      '</tr></thead><tbody>';
+    rows.forEach(function(r){
+      var chips = r.locations.map(function(l){ return '<span class="loc-chip">' + escapeHtml(l) + '</span>'; }).join("");
+      var countTag = r.locations.length > 1 ? '<span class="loc-count">' + r.locations.length + ' vị trí</span>' : "";
+      html += '<tr>' +
+        '<td class="sku-cell">' + escapeHtml(r.sku) + '</td>' +
+        '<td class="name-cell">' + escapeHtml(r.name) + '</td>' +
+        '<td><div class="loc-cell">' + countTag + chips + '</div></td>' +
+        '</tr>';
+    });
+    html += '</tbody></table></div>';
+    area.innerHTML = html;
+
+    area.querySelectorAll("th[data-key]").forEach(function(th){
+      th.addEventListener("click", function(){
+        var key = th.getAttribute("data-key");
+        if (state.sortKey === key) state.sortDir *= -1;
+        else { state.sortKey = key; state.sortDir = 1; }
+        render();
+      });
+    });
+  }
+
+  function todayYmd(){
+    var d = new Date();
+    var mm = String(d.getMonth() + 1).padStart(2, "0");
+    var dd = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + mm + "-" + dd;
+  }
+
+  function collectPlanSkus(warehouseKey){
+    // WMS export: chỉ SKU không có trong COUNT_RESULT (chưa lên kế hoạch)
+    var plannedSkus = state._plannedSkus || {};
+    var lists = state.lists[warehouseKey];
+    var seen = {};
+    var out = [];
+    ["Vai", "PhuLieu"].forEach(function(cat){
+      var allStatus = lists[cat] || {};
+      ["chua_kiem", "da_kiem_cu", "da_kiem"].forEach(function(st){
+        (allStatus[st] || []).forEach(function(r){
+          if (!seen[r.sku] && !plannedSkus[r.sku]){
+            seen[r.sku] = true;
+            out.push(r.sku);
+          }
+        });
+      });
+    });
+    return out;
+  }
+
+  function exportPlanTemplate(){
+    if (!state.loaded){
+      alert("Dữ liệu chưa tải xong, vui lòng đợi hoặc bấm Làm mới dữ liệu trước.");
+      return;
+    }
+    var planDate = todayYmd();
+    var sheet1 = [["Warehouse Code", "Type", "Sku", "Plan Date", "Executed By"]];
+    ["MTG", "GARMENT"].forEach(function(wKey){
+      var code = WAREHOUSE_CODE_OF[wKey];
+      collectPlanSkus(wKey).forEach(function(sku){
+        sheet1.push([code, 2, sku, planDate, PLAN_EXECUTOR]);
+      });
+    });
+
+    var wb = XLSX.utils.book_new();
+    var headerStyle = {
+      fill: { patternType: "solid", fgColor: { rgb: "5B9BD5" } },
+      font: { bold: true, color: { rgb: "000000" } },
+      alignment: { horizontal: "center", vertical: "center" }
+    };
+    function styleHeaderRow(ws, colCount){
+      for (var i = 0; i < colCount; i++){
+        var addr = XLSX.utils.encode_cell({ r: 0, c: i });
+        if (ws[addr]) ws[addr].s = headerStyle;
+      }
+    }
+
+    var ws1 = XLSX.utils.aoa_to_sheet(sheet1);
+    ws1["!cols"] = [{ wch: 19 }, { wch: 10 }, { wch: 13 }, { wch: 14 }, { wch: 18 }];
+    styleHeaderRow(ws1, 5);
+    XLSX.utils.book_append_sheet(wb, ws1, "Template import");
+
+    var ws2 = XLSX.utils.aoa_to_sheet(SHEET2_WAREHOUSE_CODE);
+    ws2["!cols"] = [{ wch: 15 }, { wch: 30 }, { wch: 10 }, { wch: 14 }];
+    styleHeaderRow(ws2, 4);
+    XLSX.utils.book_append_sheet(wb, ws2, "Warehouse code");
+
+    var ws3 = XLSX.utils.aoa_to_sheet(SHEET3_SKU_TYPE);
+    ws3["!cols"] = [{ wch: 14 }, { wch: 10 }];
+    styleHeaderRow(ws3, 2);
+    XLSX.utils.book_append_sheet(wb, ws3, "SKU type");
+
+    XLSX.writeFile(wb, "WMS_INVENTORY_KEY_TEMPLATE_CP_CHECKLIST_SKU.xlsx");
+  }
+
+  function exportExcel(){
+    if (!state.loaded){
+      alert("Dữ liệu chưa tải xong, vui lòng đợi hoặc bấm Làm mới dữ liệu trước.");
+      return;
+    }
+    var wb = XLSX.utils.book_new();
+    var STATUS_LABELS = { chua_kiem: "Chưa kiểm", da_kiem_cu: "Đã kiểm >30 ngày", da_kiem: "Đã kiểm" };
+    [["MTG","MTG"],["GARMENT","GARMENT"]].forEach(function(wArr){
+      var wKey = wArr[0];
+      ["Vai","PhuLieu"].forEach(function(cat){
+        var allRows = [];
+        ["chua_kiem","da_kiem_cu","da_kiem"].forEach(function(st){
+          (state.lists[wKey][cat][st] || []).forEach(function(r){
+            allRows.push({ sku: r.sku, name: r.name, locations: r.locations, status: STATUS_LABELS[st] });
+          });
+        });
+        var data = [["SKU", "Tên SP", "Vị trí", "Trạng thái"]];
+        allRows.forEach(function(r){
+          data.push([r.sku, r.name, r.locations.join("; "), r.status]);
+        });
+        var ws = XLSX.utils.aoa_to_sheet(data);
+        ws["!cols"] = [{ wch: 16 }, { wch: 60 }, { wch: 42 }, { wch: 18 }];
+        XLSX.utils.book_append_sheet(wb, ws, (wKey + "_" + cat).slice(0, 31));
+      });
+    });
+    XLSX.writeFile(wb, "chua_kiem_ke_toanbo.xlsx");
+  }
+
+  /* ---------------- login ---------------- */
+  function showView(id){
+    document.getElementById("view-login").classList.toggle("active", id === "login");
+    document.getElementById("view-dashboard").classList.toggle("active", id === "dashboard");
+  }
+
+  function attemptLogin(user, pass){
+    var errEl = document.getElementById("loginError");
+    if (user === CREDS.username && pass === CREDS.password){
+      errEl.textContent = "";
+      showView("dashboard");
+      if (!state.loaded) loadAll();
+    } else {
+      errEl.textContent = "Sai tài khoản hoặc mật khẩu.";
+      var card = document.getElementById("loginCard");
+      card.classList.remove("shake");
+      void card.offsetWidth;
+      card.classList.add("shake");
+    }
+  }
+
+  /* ---------------- wiring ---------------- */
+  document.getElementById("loginForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    attemptLogin(
+      document.getElementById("username").value.trim(),
+      document.getElementById("password").value
+    );
+  });
+
+  document.getElementById("autofillBtn").addEventListener("click", function(){
+    document.getElementById("username").value = CREDS.username;
+    document.getElementById("password").value = CREDS.password;
+    attemptLogin(CREDS.username, CREDS.password);
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", function(){
+    showView("login");
+    document.getElementById("password").value = "";
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", function(){
+    var btn = document.getElementById("refreshBtn");
+    btn.classList.add("spinning");
+    loadAll();
+    setTimeout(function(){ btn.classList.remove("spinning"); }, 800);
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", exportExcel);
+  document.getElementById("exportPlanBtn").addEventListener("click", exportPlanTemplate);
+
+  document.getElementById("warehouseTabs").addEventListener("click", function(e){
+    var btn = e.target.closest(".tab-btn");
+    if (!btn) return;
+    document.querySelectorAll("#warehouseTabs .tab-btn").forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.warehouse = btn.getAttribute("data-warehouse");
+    render();
+  });
+
+  document.getElementById("categoryTabs").addEventListener("click", function(e){
+    var btn = e.target.closest(".tab-btn");
+    if (!btn) return;
+    document.querySelectorAll("#categoryTabs .tab-btn").forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.category = btn.getAttribute("data-category");
+    render();
+  });
+
+  document.getElementById("statusTabs").addEventListener("click", function(e){
+    var btn = e.target.closest(".tab-btn");
+    if (!btn) return;
+    setStatus(btn.getAttribute("data-status"));
+  });
+
+  document.getElementById("searchInput").addEventListener("input", function(e){
+    state.search = e.target.value;
+    render();
+  });
+
+  document.getElementById("manualToggleLink").addEventListener("click", function(){
+    document.getElementById("manualPanel").classList.toggle("open");
+  });
+
+  document.getElementById("manualApplyBtn").addEventListener("click", function(){
+    try {
+      var countJson = JSON.parse(document.getElementById("manualCount").value);
+      var mastigeJson = JSON.parse(document.getElementById("manualMastige").value);
+      var garmentJson = JSON.parse(document.getElementById("manualGarment").value);
+      processAll(countJson, mastigeJson, garmentJson);
+    } catch (err){
+      alert("Dữ liệu JSON không hợp lệ: " + err.message);
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
